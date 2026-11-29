@@ -120,6 +120,13 @@ app.use((req, res, next) => {
 });
 
 // ======================================================
+app.get("/intro.mp4", (req, res) => {
+  res.type("video/mp4");
+  res.sendFile(path.join(__dirname, "intro.mp4"), err => {
+    if (err && !res.headersSent) res.sendStatus(err.statusCode || 404);
+  });
+});
+
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 
 // SESSION MANAGEMENT
