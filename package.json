@@ -17,7 +17,6 @@
     "@pontalabs/ytdl": "^1.0.0",
     "@raihan07/vidly": "^1.0.0",
     "@whiskeysockets/baileys": "^7.0.0-rc.14",
-    "adm-zip": "^0.5.10",
     "awesome-phonenumber": "^7.8.0",
     "axios": "^1.6.8",
     "better-sqlite3": "^12.10.0",
