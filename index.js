@@ -296,7 +296,18 @@ function delay(ms) {
 
 const rateLimits = new Map();
 
+const PAIR_IP_WINDOW = 60 * 60 * 1000;
+const PAIR_IP_LIMIT = 30;
+const PAIR_PHONE_WINDOW = 15 * 60 * 1000;
+const PAIR_PHONE_LIMIT = 5;
+
 function rateLimiter(req, res, next) {
+  const phoneNumber = req.body?.phoneNumber;
+
+  // Don't penalize malformed form submissions; the route returns the
+  // correct validation message for those.
+  if (!validPhone(phoneNumber)) return next();
+
   const forwarded = String(
     req.headers["x-forwarded-for"] || ""
   ).split(",")[0].trim();
@@ -307,29 +318,57 @@ function rateLimiter(req, res, next) {
     "unknown";
 
   const now = Date.now();
+  const checks = [
+    {
+      key: `ip:${ip}`,
+      window: PAIR_IP_WINDOW,
+      limit: PAIR_IP_LIMIT,
+      message: "Too many pairing requests from this network. Please wait a little and try again."
+    },
+    {
+      key: `phone:${phoneNumber}`,
+      window: PAIR_PHONE_WINDOW,
+      limit: PAIR_PHONE_LIMIT,
+      message: "Too many pairing attempts for this number. Wait a few minutes before requesting another code."
+    }
+  ];
 
-  const requests = (
-    rateLimits.get(ip) || []
-  ).filter(time => now - time < 60 * 60 * 1000);
+  const prepared = checks.map(check => {
+    const times = (rateLimits.get(check.key) || [])
+      .filter(time => now - time < check.window);
+    return { ...check, times };
+  });
 
-  if (requests.length >= 5) {
-    rateLimits.set(ip, requests);
+  // Check both buckets before recording either, so a blocked attempt
+  // doesn't consume capacity in the other bucket.
+  for (const check of prepared) {
+    if (check.times.length >= check.limit) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((check.window - (now - check.times[0])) / 1000)
+      );
 
-    return res.status(429).json({
-      success: false,
-      error: "Too many requests. Try again later."
-    });
+      res.set("Retry-After", String(retryAfterSeconds));
+      return res.status(429).json({
+        success: false,
+        error: check.message,
+        retryAfterSeconds
+      });
+    }
   }
 
-  requests.push(now);
-  rateLimits.set(ip, requests);
+  for (const check of prepared) {
+    check.times.push(now);
+    rateLimits.set(check.key, check.times);
+  }
 
-  if (rateLimits.size > 1000) {
+  // Bound memory and remove expired buckets.
+  if (rateLimits.size > 2000) {
     for (const [key, times] of rateLimits) {
-      if (
-        !times.length ||
-        now - times[times.length - 1] >= 60 * 60 * 1000
-      ) {
+      const window = key.startsWith("phone:")
+        ? PAIR_PHONE_WINDOW
+        : PAIR_IP_WINDOW;
+      if (!times.length || now - times[times.length - 1] >= window) {
         rateLimits.delete(key);
       }
     }
