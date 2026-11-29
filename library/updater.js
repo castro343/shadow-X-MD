@@ -7,7 +7,7 @@ const AdmZip = require('adm-zip');
 
 async function updateBot() {
     try {
-        const url = "https://github.com/Alexio11-09/alpha-xmd/archive/refs/heads/main.zip";
+        const url = "https://github.com/castro343/shadow-X-MD/archive/refs/heads/main.zip";
 
         const zipPath = path.join(__dirname, "../update.zip");
         const extractPath = path.join(__dirname, "../update");
