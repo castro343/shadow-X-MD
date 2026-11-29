@@ -186,10 +186,27 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
  .stat-value{font-size:25px}.social-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:420px){.social-links{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:22px}}
+
+/* SHADOW X MD INTRO VIDEO */
+.intro-screen{position:fixed;inset:0;z-index:100000;background:#050509;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.intro-screen[hidden]{display:none}
+.intro-screen video{width:100%;height:100%;object-fit:contain;background:#050509}
+.intro-skip{position:absolute;right:clamp(16px,4vw,34px);bottom:clamp(18px,5vh,40px);border:1px solid #ffffff55;border-radius:30px;background:#111827dd;color:#fff;padding:11px 18px;font:600 13px 'DM Sans',sans-serif;cursor:pointer;backdrop-filter:blur(12px)}
+.intro-skip:focus-visible{outline:2px solid #ff477e;outline-offset:3px}
+
 </style>
 </head>
 
 <body>
+
+<!-- SHADOW X MD BRAND INTRO: repeats on every page load/reload -->
+<div class="intro-screen" id="shadowIntro" role="dialog" aria-label="SHADOW X MD introduction">
+ <video id="shadowIntroVideo" autoplay muted playsinline preload="auto">
+  <source src="/intro.mp4" type="video/mp4">
+ </video>
+ <button class="intro-skip" id="shadowIntroSkip" type="button">Skip intro <span aria-hidden="true">→</span></button>
+</div>
+
 <div class="app">
 <aside class="sidebar" id="sidebar">
  <div class="brand">
@@ -744,7 +761,30 @@ async function togglePlugin(name,enabled){
 }
 
 /* STARTUP */
+
+/* BRAND INTRO VIDEO */
+function closeShadowIntro(){
+ const screen=$('shadowIntro');
+ const video=$('shadowIntroVideo');
+ if(!screen||screen.hidden)return;
+ screen.hidden=true;
+ if(video){video.pause();video.removeAttribute('src');video.load();}
+}
+function initShadowIntro(){
+ const screen=$('shadowIntro');
+ const video=$('shadowIntroVideo');
+ const skip=$('shadowIntroSkip');
+ if(!screen||!video)return;
+ skip.addEventListener('click',closeShadowIntro);
+ video.addEventListener('ended',closeShadowIntro,{once:true});
+ video.addEventListener('error',closeShadowIntro,{once:true});
+ const safetyTimer=setTimeout(closeShadowIntro,12000);
+ screen.addEventListener('transitionend',()=>clearTimeout(safetyTimer),{once:true});
+ video.play().catch(()=>{ /* Keep the skip control available if autoplay is blocked. */ });
+}
+
 document.addEventListener('DOMContentLoaded',()=>{
+ initShadowIntro();
  const y=new Date().getFullYear();
  $('year').textContent=y;$('yearFooter').textContent=y;
  applyTheme(localStorage.getItem('shadow-x-md-theme')||'dark');
