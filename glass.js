@@ -1,7 +1,25 @@
-(function(){
-const app=document.querySelector('.app'),side=document.getElementById('sidebar');
-if(side&&!document.getElementById('glassCollapse')){const b=document.createElement('button');b.id='glassCollapse';b.className='glass-collapse';b.type='button';b.title='Collapse sidebar';b.setAttribute('aria-label','Collapse sidebar');b.innerHTML='<i class="fa-solid fa-angles-left"></i>';side.insertBefore(b,side.firstChild);b.addEventListener('click',()=>{const c=app.classList.toggle('sidebar-collapsed');b.innerHTML=c?'<i class="fa-solid fa-angles-right"></i>':'<i class="fa-solid fa-angles-left"></i>';b.title=c?'Expand sidebar':'Collapse sidebar';b.setAttribute('aria-label',b.title)})}
-const canvas=document.createElement('canvas');canvas.id='shadowAmbient';canvas.setAttribute('aria-hidden','true');document.body.prepend(canvas);const ctx=canvas.getContext('2d');
-if(ctx&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let w,h,px=.5,py=.5,tx=.5,ty=.5;const dots=Array.from({length:34},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.5+.4,a:Math.random()*.25+.08,dx:(Math.random()-.5)*.00012,dy:(Math.random()-.5)*.00012}));function resize(){w=innerWidth;h=innerHeight;canvas.width=w*devicePixelRatio;canvas.height=h*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize,{passive:true});resize();addEventListener('pointermove',e=>{tx=e.clientX/innerWidth;ty=e.clientY/innerHeight},{passive:true});function draw(){px+=(tx-px)*.025;py+=(ty-py)*.025;ctx.clearRect(0,0,w,h);dots.forEach(d=>{d.x+=d.dx;d.y+=d.dy;if(d.x<0||d.x>1)d.dx*=-1;if(d.y<0||d.y>1)d.dy*=-1;ctx.beginPath();ctx.arc(d.x*w+(px-.5)*18,d.y*h+(py-.5)*18,d.r,0,Math.PI*2);ctx.fillStyle='rgba(194,170,255,'+d.a+')';ctx.fill()});requestAnimationFrame(draw)}draw()}
-const oldPair=window.pairDevice;if(typeof oldPair==='function'){window.pairDevice=async function(which){const full=which==='full',btn=document.getElementById(full?'pairFull':'pairQuick');if(btn)btn.classList.remove('pair-ready');await oldPair.apply(this,arguments);const box=document.getElementById(full?'pairCodeFull':'pairCode');if(box&&box.style.display!=='none'&&btn){btn.classList.add('pair-ready');btn.textContent='Pairing code ready ✓'}}}
+/* SHADOW X MD — low-cost ambient effects; desktop only */
+(()=>{
+ const app=document.querySelector('.app'),side=document.getElementById('sidebar');
+ if(side&&!document.getElementById('glassCollapse')){
+  const b=document.createElement('button');b.id='glassCollapse';b.className='glass-collapse';b.type='button';b.title='Collapse sidebar';b.setAttribute('aria-label','Collapse sidebar');b.innerHTML='<i class="fa-solid fa-angles-left"></i>';
+  side.insertBefore(b,side.firstChild);
+  b.addEventListener('click',()=>{const c=app.classList.toggle('sidebar-collapsed');b.innerHTML=c?'<i class="fa-solid fa-angles-right"></i>':'<i class="fa-solid fa-angles-left"></i>';b.title=c?'Expand sidebar':'Collapse sidebar';b.setAttribute('aria-label',b.title)});
+ }
+ const fine=matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(fine){
+  const canvas=document.createElement('canvas');canvas.id='shadowAmbient';canvas.setAttribute('aria-hidden','true');document.body.prepend(canvas);
+  const ctx=canvas.getContext('2d',{alpha:true});
+  if(ctx){
+   let w=0,h=0,raf=0,dpr=1;
+   const dots=Array.from({length:22},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+.4,a:Math.random()*.2+.06,dx:(Math.random()-.5)*.00008,dy:(Math.random()-.5)*.00008}));
+   function resize(){dpr=Math.min(window.devicePixelRatio||1,1.25);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+   function draw(){ctx.clearRect(0,0,w,h);dots.forEach(d=>{d.x+=d.dx;d.y+=d.dy;if(d.x<0||d.x>1)d.dx*=-1;if(d.y<0||d.y>1)d.dy*=-1;ctx.beginPath();ctx.arc(d.x*w,d.y*h,d.r,0,Math.PI*2);ctx.fillStyle='rgba(194,170,255,'+d.a+')';ctx.fill()});raf=requestAnimationFrame(draw)}
+   function start(){if(!raf&&!document.hidden){resize();draw()}}
+   function stop(){if(raf){cancelAnimationFrame(raf);raf=0}}
+   window.addEventListener('resize',resize,{passive:true});document.addEventListener('visibilitychange',()=>document.hidden?stop():start());start();
+  }
+ }
+ const oldPair=window.pairDevice;
+ if(typeof oldPair==='function')window.pairDevice=async function(which){const full=which==='full',btn=document.getElementById(full?'pairFull':'pairQuick');if(btn)btn.classList.remove('pair-ready');await oldPair.apply(this,arguments);const box=document.getElementById(full?'pairCodeFull':'pairCode');if(box&&box.style.display!=='none'&&btn){btn.classList.add('pair-ready');btn.textContent='Pairing code ready ✓'}};
 })();

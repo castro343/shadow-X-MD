@@ -163,3 +163,25 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
   .main { padding-left: 12px; padding-right: 12px; }
   .shadow3d-scene { border-radius: 20px; }
 }
+
+/* MOBILE SAFETY: remove expensive filters, 3D compositing and perpetual animation */
+@media (max-width: 760px), (pointer: coarse) {
+  html, body { background-attachment: scroll !important; }
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  .card, .sidebar, .pill, .icon-btn, .social-link, .plugin-card, .activity-item, .toast,
+  .shadow3d-scene, .monitor-tile, .shadow-pair-steps {
+    box-shadow: 0 8px 22px #0006 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+  .card > * { transform: none !important; }
+  .shadow3d-stage, .shadow3d-core, .shadow3d-orbit { transform: none !important; }
+  #shadowAmbient, body::before, body::after { display: none !important; }
+  .page { animation: none !important; }
+  .intro-skip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
