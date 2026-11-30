@@ -84,3 +84,27 @@ if(fine){document.querySelectorAll('.card').forEach(card=>{card.addEventListener
   apply();
  }
 })();
+
+
+/* PHASE 4 — client-side notification search and count; existing localStorage remains authoritative */
+(()=> {
+ const page=document.getElementById('page-notifications'),list=document.getElementById('notificationList');
+ if(!page||!list||document.getElementById('shadowNotificationToolbar'))return;
+ const toolbar=document.createElement('div');toolbar.className='notification-toolbar';toolbar.id='shadowNotificationToolbar';
+ toolbar.innerHTML='<input class="notification-search" id="shadowNotificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><span class="notification-total" id="shadowNotificationTotal">0 alerts</span>';
+ const card=list.closest('.card');card.insertBefore(toolbar,list);
+ const search=document.getElementById('shadowNotificationSearch'),total=document.getElementById('shadowNotificationTotal');
+ const apply=()=>{
+  const q=search.value.trim().toLowerCase();let shown=0,all=0;
+  list.querySelectorAll('.notification').forEach(item=>{all++;const match=!q||item.textContent.toLowerCase().includes(q);item.hidden=!match;if(match)shown++});
+  total.textContent=q?shown+' / '+all+' alerts':all+' alerts';
+  const empty=list.querySelector('.notification-empty');
+  if(all===0){if(!empty){const p=document.createElement('div');p.className='notification-empty';p.textContent='No notifications yet. System updates will appear here.';list.appendChild(p)}}
+  else if(empty)empty.remove();
+  if(q&&shown===0&&!list.querySelector('.notification-empty')){const p=document.createElement('div');p.className='notification-empty';p.textContent='No alerts match your search.';list.appendChild(p)}
+  if((!q||shown>0)){const p=list.querySelector('.notification-empty');if(p)p.remove()}
+ };
+ search.addEventListener('input',apply);
+ new MutationObserver(apply).observe(list,{childList:true,subtree:true,characterData:true});
+ apply();
+})();
