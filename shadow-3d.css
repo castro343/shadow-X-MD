@@ -132,3 +132,34 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
 #notificationList .notification[hidden]{display:none!important}
 #notificationList .notification-empty{padding:26px;text-align:center;color:#858891;font-size:12px;border:1px dashed #ffffff1b;border-radius:13px}
 @media(prefers-reduced-motion:reduce){#notificationList .notification{transition:none!important}}
+
+
+/* MOBILE PERFORMANCE GUARD — keep the 3D look without forcing heavy GPU layers on phones */
+@media (max-width: 760px), (pointer: coarse) {
+  .card {
+    will-change: auto !important;
+    transform-style: flat !important;
+    backface-visibility: visible !important;
+    box-shadow: 0 10px 28px #0007, inset 0 1px #ffffff0a !important;
+  }
+  .card > * { transform: none !important; }
+  .shadow3d-scene,
+  .shadow3d-stage,
+  .shadow3d-core,
+  .shadow3d-orbit {
+    transform-style: flat !important;
+    will-change: auto !important;
+  }
+  .shadow3d-orbit,
+  .shadow3d-core {
+    animation: none !important;
+  }
+  .shadow3d-cube { backdrop-filter: none !important; }
+  body:after { display: none !important; }
+  .shadow3d-scene { box-shadow: 0 14px 36px #0008, inset 0 1px #ffffff0a; }
+  .card:hover { box-shadow: 0 10px 28px #0007, inset 0 1px #ffffff0a !important; }
+}
+@media (max-width: 420px) {
+  .main { padding-left: 12px; padding-right: 12px; }
+  .shadow3d-scene { border-radius: 20px; }
+}
