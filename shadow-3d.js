@@ -8,7 +8,7 @@ const wake=document.getElementById('shadow3dWake');wake.addEventListener('click'
 const fine=matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(fine){scene.addEventListener('pointermove',e=>{const r=scene.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;scene.style.setProperty('--scene-x',x);scene.style.setProperty('--scene-y',y);const stage=scene.querySelector('.shadow3d-stage');stage.style.transform='rotateY('+(x*12)+'deg) rotateX('+(-y*10)+'deg)';stage.style.transition='transform .12s ease-out'});scene.addEventListener('pointerleave',()=>{const stage=scene.querySelector('.shadow3d-stage');stage.style.transform='';stage.style.transition='transform .5s ease'})}
 if(fine){document.querySelectorAll('.card').forEach(card=>{card.addEventListener('pointermove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform='perspective(900px) rotateX('+(-y*2.2)+'deg) rotateY('+(x*2.8)+'deg) translateY(-2px)'});card.addEventListener('pointerleave',()=>{card.style.transform=''})})}
-}
+})();
 
 /* PHASE 2 — pairing progress and touch-friendly interactions */
 (()=>{
@@ -31,4 +31,3 @@ if(fine){document.querySelectorAll('.card').forEach(card=>{card.addEventListener
  const coarse=matchMedia('(pointer:coarse)').matches;
  if(coarse){document.querySelectorAll('.card').forEach(card=>{card.addEventListener('touchstart',()=>card.classList.add('touch-active'),{passive:true});card.addEventListener('touchend',()=>card.classList.remove('touch-active'),{passive:true})})}
 })();
-)();
