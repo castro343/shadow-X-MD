@@ -129,6 +129,15 @@ app.get("/intro.mp4", (req, res) => {
 
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 
+// Serve only the dashboard assets explicitly (do not expose the project root).
+for (const asset of ["glass.css", "glass.js", "shadow-3d.css", "shadow-3d.js"]) {
+  app.get("/" + asset, (req, res) => {
+    res.sendFile(path.join(__dirname, asset), err => {
+      if (err && !res.headersSent) res.sendStatus(err.statusCode || 404);
+    });
+  });
+}
+
 // SESSION MANAGEMENT
 // ======================================================
 
