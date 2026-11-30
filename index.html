@@ -188,7 +188,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 @media(max-width:420px){.social-links{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:22px}}
 
 /* SHADOW X MD INTRO VIDEO */
-.intro-screen{position:fixed;inset:0;z-index:100000;background:#050509;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.intro-screen{position:fixed;inset:0;z-index:100000;background:#050509;display:none;align-items:center;justify-content:center;overflow:hidden}
+@media (min-width:761px) and (pointer:fine){.intro-screen{display:flex}}
 .intro-screen[hidden]{display:none}
 .intro-screen video{width:100%;height:100%;object-fit:contain;background:#050509}
 .intro-skip{position:absolute;right:clamp(16px,4vw,34px);bottom:clamp(18px,5vh,40px);border:1px solid #ffffff55;border-radius:30px;background:#111827dd;color:#fff;padding:11px 18px;font:600 13px 'DM Sans',sans-serif;cursor:pointer;backdrop-filter:blur(12px)}
@@ -202,9 +203,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <!-- SHADOW X MD BRAND INTRO: repeats on every page load/reload -->
 <div class="intro-screen" id="shadowIntro" role="dialog" aria-label="SHADOW X MD introduction">
- <video id="shadowIntroVideo" muted playsinline preload="none">
-  <source src="/intro.mp4" type="video/mp4">
- </video>
+ <video id="shadowIntroVideo" muted playsinline preload="none"></video>
  <button class="intro-skip" id="shadowIntroSkip" type="button">Skip intro <span aria-hidden="true">→</span></button>
 </div>
 
@@ -776,23 +775,24 @@ function initShadowIntro(){
  const video=$('shadowIntroVideo');
  const skip=$('shadowIntroSkip');
  if(!screen||!video)return;
- skip.addEventListener('click',closeShadowIntro);
- const mobile=window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
- if(mobile){
-  /* Avoid decoding the full-screen intro on memory-constrained mobile browsers. */
-  video.pause();
-  video.removeAttribute('src');
-  video.querySelectorAll('source').forEach(source=>source.removeAttribute('src'));
-  video.preload='none';
-  video.load();
-  setTimeout(closeShadowIntro,900);
+ const desktop=window.matchMedia('(min-width: 761px) and (pointer: fine)').matches;
+ if(!desktop){
+  screen.hidden=true;
+  video.remove();
   return;
  }
+ screen.hidden=false;
+ if(skip)skip.addEventListener('click',closeShadowIntro);
+ const source=document.createElement('source');
+ source.src='/intro.mp4';
+ source.type='video/mp4';
+ video.appendChild(source);
  video.addEventListener('ended',closeShadowIntro,{once:true});
  video.addEventListener('error',closeShadowIntro,{once:true});
  const safetyTimer=setTimeout(closeShadowIntro,12000);
  screen.addEventListener('transitionend',()=>clearTimeout(safetyTimer),{once:true});
- video.play().catch(()=>{ /* Keep the skip control available if autoplay is blocked. */ });
+ video.load();
+ video.play().catch(()=>{});
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
