@@ -86,3 +86,34 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
  #page-pairing .pair-code,#page-pairing .feedback.show,#page-pairing .pair-code strong{animation:none!important}
  .card,.shadow-pair-step{transition:none!important}
 }
+
+
+/* PHASE 3 — telemetry and activity timeline */
+.monitor-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.monitor-tile{position:relative;min-width:0;padding:16px;border:1px solid #ffffff14;border-radius:17px;background:linear-gradient(145deg,#17181ce8,#090a0ce8);box-shadow:0 18px 45px #0008,inset 0 1px #ffffff0b;overflow:hidden}
+.monitor-tile:after{content:"";position:absolute;width:100px;height:100px;right:-48px;top:-52px;border-radius:50%;background:#ffffff08;filter:blur(2px)}
+.monitor-tile-label{color:#858891;font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.monitor-tile-value{display:block;margin-top:12px;color:#f0f0f3;font:700 clamp(19px,2.3vw,27px) 'Space Grotesk';letter-spacing:-.045em;overflow-wrap:anywhere}
+.monitor-tile-foot{display:flex;align-items:center;gap:7px;margin-top:7px;color:#777b84;font-size:10px}
+.monitor-live-dot{width:6px;height:6px;border-radius:50%;background:#35e6a2;box-shadow:0 0 12px #35e6a2;flex:0 0 6px}
+.monitor-meter{height:4px;margin-top:13px;border-radius:10px;background:#ffffff12;overflow:hidden}
+.monitor-meter i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#f04bba,#a78bfa);transition:width .5s ease}
+.monitor-panel-note{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 14px;color:#777b84;font-size:10px}
+.monitor-panel-note b{color:#c7c8ce;font-weight:600}
+#page-monitor .card{min-height:100%}
+#page-monitor .status-line{padding:14px 0}
+#page-monitor .bar{height:9px;background:#ffffff10}
+#page-monitor .bar i{background:linear-gradient(90deg,#f04bba,#a78bfa,#35e6a2);box-shadow:0 0 16px #f04bba35}
+.activity-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.activity-search{flex:1 1 190px;min-width:0;padding:11px 13px;border:1px solid #ffffff16;border-radius:12px;background:#ffffff06;color:#f0f0f3;font:12px 'DM Sans';outline:none}
+.activity-search:focus{border-color:#f04bba88;box-shadow:0 0 0 3px #f04bba12}
+.activity-count{padding:7px 10px;border:1px solid #ffffff14;border-radius:20px;color:#aeb0b8;font-size:10px;white-space:nowrap}
+#activityList{gap:0;position:relative;padding-left:8px}
+#activityList:before{content:"";position:absolute;left:17px;top:14px;bottom:14px;width:1px;background:linear-gradient(#f04bba55,#ffffff0a)}
+#activityList .activity-item{position:relative;z-index:1;margin:0 0 9px;padding:14px 15px;background:linear-gradient(110deg,#ffffff09,#ffffff03)!important;border-radius:13px;transition:transform .2s,border-color .2s}
+#activityList .activity-item:hover{transform:translateX(3px);border-color:#ffffff2b!important}
+#activityList .activity-item>span{width:18px;height:18px;display:grid;place-items:center;flex:0 0 18px;border:1px solid #f04bba66;border-radius:50%;background:#171019;color:#ff9cdd!important;font-size:8px}
+#activityList .activity-item small{font-size:10px;color:#777b84}
+#activityList .activity-empty{padding:24px;text-align:center;color:#858891;font-size:12px;border:1px dashed #ffffff1b;border-radius:13px}
+@media(max-width:760px){.monitor-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.monitor-tile{padding:14px}.monitor-tile-value{font-size:21px}#activityList .activity-item{padding:12px}}
+@media(prefers-reduced-motion:reduce){.monitor-meter i,#activityList .activity-item{transition:none!important}}
