@@ -31,3 +31,56 @@ if(fine){document.querySelectorAll('.card').forEach(card=>{card.addEventListener
  const coarse=matchMedia('(pointer:coarse)').matches;
  if(coarse){document.querySelectorAll('.card').forEach(card=>{card.addEventListener('touchstart',()=>card.classList.add('touch-active'),{passive:true});card.addEventListener('touchend',()=>card.classList.remove('touch-active'),{passive:true})})}
 })();
+
+/* PHASE 3 — monitor telemetry and activity presentation (read-only UI layer) */
+(()=> {
+ const $id=id=>document.getElementById(id);
+ const monitor=$id('page-monitor');
+ if(monitor&&!$id('shadowMonitorOverview')){
+  const overview=document.createElement('div');
+  overview.className='monitor-overview';overview.id='shadowMonitorOverview';
+  overview.innerHTML=[
+   ['SERVICE UPTIME','monitorUptime','Waiting for health check',''],
+   ['HEAP UTILIZATION','monitorHeap','Waiting for memory data','meter'],
+   ['ACTIVE SESSIONS','monitorSessions','Live connected devices',''],
+   ['PENDING PAIRINGS','monitorPairings','Requests in progress','']
+  ].map(([label,id,foot,kind])=>'<article class="monitor-tile"><span class="monitor-tile-label">'+label+'</span><strong class="monitor-tile-value" id="'+id+'">—</strong><div class="monitor-tile-foot"><i class="monitor-live-dot"></i><span>'+foot+'</span></div>'+(kind?'<div class="monitor-meter"><i id="monitorHeapMeter"></i></div>':'')+'</article>').join('');
+  monitor.insertBefore(overview,monitor.querySelector('.grid'));
+  const note=document.createElement('div');note.className='monitor-panel-note';
+  note.innerHTML='<span>PROCESS TELEMETRY</span><b id="monitorUpdated">Waiting for first reading</b>';
+  overview.insertAdjacentElement('afterend',note);
+  const parseMb=id=>{const el=$id(id);if(!el)return NaN;const m=el.textContent.match(/[\d.]+/);return m?Number(m[0]):NaN};
+  const parseCount=id=>{const el=$id(id);if(!el)return '—';return el.textContent.trim()||'—'};
+  const update=()=>{
+   const uptime=parseCount('healthUptime');$id('monitorUptime').textContent=uptime==='—'?'—':uptime;
+   const used=parseMb('heapText'),total=parseMb('heapTotal');
+   if(Number.isFinite(used))$id('monitorHeap').textContent=Number.isFinite(total)&&total>0?Math.round(used/total*100)+'%':used+' MB';
+   if(Number.isFinite(used)&&Number.isFinite(total)&&total>0)$id('monitorHeapMeter').style.width=Math.min(100,used/total*100)+'%';
+   const sessions=parseCount('healthSessions');$id('monitorSessions').textContent=sessions;
+   $id('monitorPairings').textContent=parseCount('healthPairings');
+   $id('monitorUpdated').textContent='Updated '+new Date().toLocaleTimeString();
+  };
+  ['healthUptime','heapText','heapTotal','healthSessions','healthPairings'].forEach(id=>{
+   const el=$id(id);if(el)new MutationObserver(update).observe(el,{childList:true,characterData:true,subtree:true});
+  });
+  update();
+ }
+ const activity=$id('page-activity'),list=$id('activityList');
+ if(activity&&list&&!$id('shadowActivityToolbar')){
+  const toolbar=document.createElement('div');toolbar.className='activity-toolbar';toolbar.id='shadowActivityToolbar';
+  toolbar.innerHTML='<input class="activity-search" id="shadowActivitySearch" type="search" placeholder="Search activity…" aria-label="Search activity history"><span class="activity-count" id="shadowActivityCount">0 events</span>';
+  list.parentNode.insertBefore(toolbar,list);
+  const search=$id('shadowActivitySearch'),count=$id('shadowActivityCount');
+  const apply=()=>{
+   const q=search.value.trim().toLowerCase();let visible=0,total=0;
+   list.querySelectorAll('.activity-item').forEach(item=>{total++;const show=!q||item.textContent.toLowerCase().includes(q);item.hidden=!show;if(show)visible++});
+   count.textContent=q?visible+' / '+total+' events':total+' events';
+   const empty=list.querySelector('.activity-empty');
+   if(!total){if(!empty){const p=document.createElement('div');p.className='activity-empty';p.textContent='No activity recorded in this browser yet.';list.appendChild(p)}}
+   else if(empty)empty.remove();
+  };
+  search.addEventListener('input',apply);
+  new MutationObserver(apply).observe(list,{childList:true,subtree:true,characterData:true});
+  apply();
+ }
+})();
