@@ -43,3 +43,46 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
 @keyframes shadowFloat{0%,100%{translate:0 0}50%{translate:0 -12px}}
 @media(max-width:760px){.shadow3d-scene{grid-template-columns:1fr;min-height:0;padding:25px 22px;gap:0}.shadow3d-stage{height:180px;grid-row:1}.shadow3d-orbit{width:165px;height:165px}.shadow3d-orbit.orbit2{width:135px;height:135px}.shadow3d-orbit.orbit3{width:105px;height:105px}.shadow3d-core{width:76px;height:76px}.shadow3d-monogram{font-size:23px}.shadow3d-title{font-size:36px}}
 @media(prefers-reduced-motion:reduce){.shadow3d-orbit,.shadow3d-core{animation:none!important}}
+
+
+/* PHASE 2 — pairing polish, touch feedback and depth */
+#page-pairing .card:first-child{background:radial-gradient(ellipse at 12% 0%,#f04bba12,transparent 48%),linear-gradient(145deg,#19191eeb,#08090bf2)!important;border-color:#ffffff20!important}
+#page-pairing .card:last-child{background:radial-gradient(ellipse at 100% 0%,#35e6a211,transparent 48%),linear-gradient(145deg,#191a1deb,#08090bf2)!important}
+#page-pairing .card:focus-within{border-color:#f04bba55!important;box-shadow:0 28px 85px #f04bba12,inset 0 1px #ffffff12!important}
+#page-pairing .field input{min-height:50px;border-radius:13px;transition:border-color .25s,box-shadow .25s}
+#page-pairing .field input:focus{border-color:#f04bba88!important;box-shadow:0 0 0 4px #f04bba12,0 0 28px #f04bba12}
+#page-pairing .btn:not(.secondary){min-height:48px;position:relative;overflow:hidden}
+#page-pairing .btn:not(.secondary):after{content:"";position:absolute;inset:-100% auto -100% -35%;width:25%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff66,transparent);transition:left .6s}
+#page-pairing .btn:not(.secondary):hover:after{left:120%}
+#page-pairing .pair-code{border:1px solid #f04bba55;background:radial-gradient(ellipse at 50% 0%,#f04bba18,transparent 75%),#050507d9;box-shadow:inset 0 1px #ffffff10,0 18px 50px #f04bba10;animation:pairReveal .55s cubic-bezier(.2,.8,.2,1) both}
+#page-pairing .pair-code strong{font-size:clamp(28px,6vw,36px);letter-spacing:.2em;color:#fff;text-shadow:0 0 28px #f04bba66;animation:codePulse 2.6s ease-in-out infinite}
+#page-pairing .feedback.show{border:1px solid #ffffff12;border-radius:12px;animation:pairReveal .3s ease both}
+#page-pairing .feedback.success{border-color:#35e6a244;background:#35e6a20d;color:#a8f6d8}
+#page-pairing .feedback.error{border-color:#ff647c55}
+.shadow-pair-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px;padding:14px;border:1px solid #ffffff12;border-radius:18px;background:linear-gradient(120deg,#ffffff08,#ffffff02);box-shadow:0 18px 50px #0005}
+.shadow-pair-step{display:flex;align-items:center;gap:10px;min-width:0;color:#777b84;font-size:11px;font-weight:700;letter-spacing:.02em;transition:color .25s}
+.shadow-pair-step b{width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;border:1px solid #ffffff20;border-radius:9px;background:#ffffff06;color:#bfc1c8;font-size:10px}
+.shadow-pair-step.active{color:#f0f0f3}
+.shadow-pair-step.active b{background:#f04bba18;border-color:#f04bba77;color:#ff9cdd;box-shadow:0 0 22px #f04bba20}
+.shadow-pair-step.done b{background:#35e6a216;border-color:#35e6a255;color:#69edbb}
+.shadow3d-scene{transform-style:preserve-3d}
+.shadow3d-stage{will-change:transform}
+.card{transition:transform .28s cubic-bezier(.2,.75,.25,1),border-color .28s,box-shadow .28s}
+@media(hover:none),(pointer:coarse){
+ .card:active{transform:scale(.988)!important;border-color:#ffffff30!important;box-shadow:0 12px 35px #0009,inset 0 1px #ffffff12!important}
+ .nav button:active,.btn:active,.shadow3d-action:active{transform:scale(.97)}
+ #page-pairing .pair-code strong{animation-duration:3.5s}
+}
+@keyframes pairReveal{from{opacity:0;transform:translateY(12px) scale(.985);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes codePulse{0%,100%{text-shadow:0 0 16px #f04bba33}50%{text-shadow:0 0 30px #f04bba88}}
+@media(max-width:600px){
+ .shadow-pair-steps{gap:5px;padding:10px;border-radius:14px}
+ .shadow-pair-step{flex-direction:column;align-items:flex-start;gap:6px;font-size:9px;line-height:1.2}
+ .shadow-pair-step b{width:25px;height:25px;flex-basis:25px}
+ #page-pairing .grid.two{gap:14px}
+ #page-pairing .card{padding:19px}
+}
+@media(prefers-reduced-motion:reduce){
+ #page-pairing .pair-code,#page-pairing .feedback.show,#page-pairing .pair-code strong{animation:none!important}
+ .card,.shadow-pair-step{transition:none!important}
+}
