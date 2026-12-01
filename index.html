@@ -414,7 +414,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 <script>
 const AU=(window.SHADOW_XMD_API_URL||window.location.origin).replace(/\/+$/,'');
 const $=id=>document.getElementById(id);
-let phoneInputs={},currentCode='',currentPhone='',pluginsCache=[];
+let phoneInputs={},currentCode='',currentPhone='',pluginsCache=[],pairingExpiryInterval=null;
 
 const tokenKey=p=>`shadow-x-md-control-${p}`;
 const tokenFor=p=>localStorage.getItem(tokenKey(p))||'';
@@ -598,14 +598,9 @@ async function pairDevice(which='quick'){
   btn.disabled=true;btn.textContent='Connecting…';
   feedback(fb,'Contacting SHADOW X MD server…');$(box).style.display='none';
   const d=await api('/api/pair',{
-   method:'POST',headers:{'Content-Type':'application/json'},
+   method:'POST',headers:{'Content-Type':'application/json',...(tokenFor(phone)?{'Authorization':'Bearer '+tokenFor(phone)}:{})},
    body:JSON.stringify({phoneNumber:phone})
   });
-  if(d.alreadyPaired){
-   localStorage.setItem('shadow-x-md-last-phone',phone);
-   feedback(fb,'This number is already connected. Check the session panel.','success');
-   activity('Checked an already-connected device');await checkSavedSession();return;
-  }
   if(!d.code)throw Error('The server did not return a pairing code.');
   if(d.controlToken)localStorage.setItem(tokenKey(phone),d.controlToken);
   localStorage.setItem('shadow-x-md-last-phone',phone);
@@ -616,7 +611,18 @@ async function pairDevice(which='quick'){
    qrImg.src=qr.startsWith('data:')?qr:'data:image/png;base64,'+qr;
    qrImg.hidden=false;
   }
-  feedback(fb,'Pairing code generated. Open WhatsApp → Linked devices and enter the code.','success');
+  if(pairingExpiryInterval)clearInterval(pairingExpiryInterval);
+  let secondsLeft=25;
+  feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires in 25 seconds.','success');
+  pairingExpiryInterval=setInterval(()=>{
+   secondsLeft--;
+   if(secondsLeft<=0){
+    clearInterval(pairingExpiryInterval);pairingExpiryInterval=null;
+    feedback(fb,'This code may have expired. Generate a fresh one and enter it promptly.','error');
+   }else{
+    feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires in '+secondsLeft+' seconds.','success');
+   }
+  },1000);
   activity('Generated a WhatsApp pairing code');
  }catch(e){feedback(fb,e.message,'error')}
  finally{btn.disabled=false;btn.textContent='Generate pairing code →'}
