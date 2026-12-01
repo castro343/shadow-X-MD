@@ -1414,7 +1414,7 @@ async function pairAccount(phoneNumber, callbacks = {}) {
     logger: pino({ level: "silent" }),
     printQRInTerminal: false,
     auth: state,
-    browser: baileys.Browsers.macOS("Google Chrome"),
+    browser: baileys.Browsers.ubuntu("Chrome"),
     syncFullHistory: false,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
@@ -1558,11 +1558,18 @@ async function pairAccount(phoneNumber, callbacks = {}) {
   });
 
   tempSock.ev.on("connection.update", async update => {
-    const { connection, lastDisconnect } = update;
+    const { connection, lastDisconnect, qr } = update;
 
-    if (connection === "connecting" && !codeSent && !requestTimer) {
+    // Baileys emits a QR update as its readiness signal even when the user
+    // is pairing by code. Requesting the code on "connecting" can be too
+    // early: Baileys may display a locally generated code before WhatsApp
+    // has accepted the companion_hello request.
+    if (qr && !codeSent && !requestTimer && !finished) {
       requestTimer = setTimeout(async () => {
         try {
+          if (finished || state.creds.registered === true) return;
+
+          console.log("[PAIRING] Socket ready; requesting phone-number pairing code.");
           const code = await tempSock.requestPairingCode(phoneNumber);
           if (finished) return;
 
@@ -1578,7 +1585,7 @@ async function pairAccount(phoneNumber, callbacks = {}) {
         } catch (error) {
           await fail(error);
         }
-      }, 3000);
+      }, 0);
     }
 
     if (connection === "open") {
