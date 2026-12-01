@@ -1435,7 +1435,7 @@ async function pairAccount(phoneNumber, callbacks = {}) {
     return true;
   };
 
-  const fail = async error => {
+  const fail = async (error, options = {}) => {
     if (finished) return;
     finished = true;
     cleanup();
@@ -1444,7 +1444,7 @@ async function pairAccount(phoneNumber, callbacks = {}) {
 
     // If a previously connected bot was left running while the new link
     // was pending, its original auth state is still intact and can resume.
-    if (activeSockets.has(phoneNumber) === false && state.creds.registered !== true) {
+    if (options.resumePrevious !== false && activeSockets.has(phoneNumber) === false && state.creds.registered !== true) {
       // Do not start a second copy if a restore is already underway.
       if (!startingSockets.has(phoneNumber)) {
         const hasSavedSession = await getAllSavedSessions()
@@ -1505,7 +1505,10 @@ async function pairAccount(phoneNumber, callbacks = {}) {
   };
 
   tempSock._cancelPairing = async () => {
-    await fail(new Error("The previous pairing code was replaced with a fresh request."));
+    await fail(
+      new Error("The previous pairing code was replaced with a fresh request."),
+      { resumePrevious: false }
+    );
   };
 
   tempSock.ev.on("creds.update", () => {
