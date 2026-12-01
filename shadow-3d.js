@@ -28,8 +28,7 @@ if(fine){document.querySelectorAll('.card').forEach(card=>{card.addEventListener
   });
   ['phoneFull','phoneQuick'].forEach(id=>{const input=document.getElementById(id);if(input)input.addEventListener('input',()=>{if(window.shadowPairStage===1)marks()})});
  }
- const coarse=matchMedia('(pointer:coarse)').matches;
- if(coarse){document.querySelectorAll('.card').forEach(card=>{card.addEventListener('touchstart',()=>card.classList.add('touch-active'),{passive:true});card.addEventListener('touchend',()=>card.classList.remove('touch-active'),{passive:true})})}
+ /* Mobile touch handlers removed: native click/tap events are sufficient and avoid extra per-card work. */
 })();
 
 /* PHASE 3 — monitor telemetry and activity presentation (read-only UI layer) */
