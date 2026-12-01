@@ -102,6 +102,13 @@ const runFfmpeg = (input, output) => new Promise(resolve => {
   execFile('ffmpeg', ['-y', '-i', input, '-t', '20', '-vn', '-ar', '44100', '-ac', '2', '-b:a', '128k', output], { timeout: 60000 }, err => resolve(!err));
 });
 
+const extractFullAudio = (input, output) => new Promise(resolve => {
+  execFile('ffmpeg', ['-y', '-i', input, '-vn', '-ar', '44100', '-ac', '2', '-b:a', '128k', output], { timeout: 120000, maxBuffer: 1024 * 1024 }, err => {
+    try { resolve(!err && fs.existsSync(output) && fs.statSync(output).size > 1024); }
+    catch { resolve(false); }
+  });
+});
+
 const API = {
   aptoide: 'https://ws75.aptoide.com/api/7',
   itunes: 'https://itunes.apple.com',
@@ -120,23 +127,58 @@ const react = (s, m, text) => s.sendMessage(m.chat, { react: { text, key: m.key 
 module.exports = [
   { command: 'play', aliases: ['song', 'music', 'play2', 'ytmp3'], category: 'downloader', execute: async (s, m, { args, reply, config: c }) => {
     let t = args.join(' '); if (!t) return reply('🎧 Usage: .play <song name>');
+    let videoFile = null, audioFile = null;
     try {
       await react(s, m, '🎶');
       let sr = await yts(t); if (!sr.videos.length) return reply('❌ No song found');
       let v = sr.videos[0];
       await react(s, m, '⬇️');
+
       let audioUrl = null;
       for (let i = 0; i < 2 && !audioUrl; i++) {
-        try { audioUrl = (await ytdl.downloadAudio(v.url, 128))?.download?.downloadUrl || null; } catch (e) {}
-        if (!audioUrl && i === 0) await sleep(2000);
+        try {
+          const result = await ytdl.downloadAudio(v.url, 128);
+          const candidate = result?.download?.downloadUrl;
+          if (typeof candidate === 'string' && /^https?:\/\//i.test(candidate)) audioUrl = candidate;
+        } catch (e) {
+          console.warn('[PLAY] Primary audio provider attempt failed:', e?.message || e);
+        }
+        if (!audioUrl && i === 0) await sleep(1500);
       }
-      if (!audioUrl) return reply('⚠️ Service busy, try again.');
-      await s.sendMessage(m.chat, { image: { url: v.thumbnail }, caption: `🎵 *${v.title}*\n👑 ${c.settings.title}`, contextInfo: B(c) }, { quoted: m });
-      await sendMediaUrl(s, m, 'audio', audioUrl, { mimetype: 'audio/mpeg', ptt: false, fileName: v.title.replace(/[^a-zA-Z0-9]/g, '_') + '.mp3' }, { quoted: m });
-      await react(s, m, '✅');
-    } catch (e) { reply('❌ Failed'); }
-  } },
 
+      // Fallback: use the already-installed video downloader, then extract audio locally.
+      if (!audioUrl) {
+        videoFile = tmpFile('play_fallback', '.mp4');
+        audioFile = tmpFile('play_audio', '.mp3');
+        const downloaded = await downloadVideo(v.url, videoFile);
+        if (!downloaded || !fs.existsSync(videoFile) || fs.statSync(videoFile).size < 1024) {
+          throw new Error('The fallback downloader returned no usable video file.');
+        }
+        if (fs.statSync(videoFile).size > 64 * MB) {
+          throw new Error('The selected video is too large to process safely.');
+        }
+        if (!await extractFullAudio(videoFile, audioFile)) {
+          throw new Error('Audio extraction failed. Check that ffmpeg is available.');
+        }
+      }
+
+      await s.sendMessage(m.chat, { image: { url: v.thumbnail }, caption: `🎵 *${v.title}*\n👑 ${c.settings.title}`, contextInfo: B(c) }, { quoted: m });
+
+      const fileName = v.title.replace(/[^a-zA-Z0-9]/g, '_') + '.mp3';
+      if (audioFile && fs.existsSync(audioFile)) {
+        await s.sendMessage(m.chat, { audio: { url: audioFile }, mimetype: 'audio/mpeg', ptt: false, fileName }, { quoted: m });
+      } else {
+        await sendMediaUrl(s, m, 'audio', audioUrl, { mimetype: 'audio/mpeg', ptt: false, fileName }, { quoted: m });
+      }
+      await react(s, m, '✅');
+    } catch (e) {
+      console.error('[PLAY] Download failed:', e?.stack || e);
+      reply('⚠️ SHADOW could not download that song right now. Please try another song or retry shortly.');
+    } finally {
+      rm(videoFile);
+      rm(audioFile);
+    }
+  } },
   { command: 'video', aliases: ['vid', 'dl', 'yt', 'ytmp4'], category: 'downloader', execute: async (s, m, { args, reply, config: c }) => {
     let t = args.join(' '); if (!t) return reply('🎥 Usage: .video <name/url>');
     try {
