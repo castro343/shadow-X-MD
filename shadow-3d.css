@@ -225,3 +225,39 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
     animation: none !important;
   }
 }
+
+
+/* FINAL MOBILE TAP RESPONSIVENESS PASS */
+@media (max-width: 760px), (pointer: coarse) {
+  html, body { -webkit-tap-highlight-color: transparent; }
+  body { transition: none !important; }
+  button, a, input, select, label, [role="button"] { touch-action: manipulation; }
+  .card, .card:active, .card:focus-within {
+    transform: none !important;
+    transition: none !important;
+    box-shadow: 0 8px 20px #0005, inset 0 1px #ffffff08 !important;
+  }
+  .card > *, .card:active > * { transform: none !important; }
+  .nav button, .nav button:active,
+  .btn, .btn:active,
+  .shadow3d-action, .shadow3d-action:active,
+  .icon-btn, .icon-btn:active {
+    transform: none !important;
+    transition: none !important;
+  }
+  .page, .page.active,
+  .shadow3d-core, .shadow3d-orbit, .shadow3d-cube,
+  .shadow3d-kicker i {
+    animation: none !important;
+  }
+  .page.active { opacity: 1 !important; }
+  #page-pairing .pair-code, #page-pairing .feedback.show,
+  #page-pairing .pair-code strong { animation: none !important; }
+  #notificationList .notification, #activityList .activity-item,
+  .social-link, .plugin-card, .monitor-meter i {
+    transform: none !important;
+    transition: none !important;
+  }
+  .shadow3d-scene { transform: none !important; }
+  .shadow3d-stage { transform: none !important; transition: none !important; }
+}
