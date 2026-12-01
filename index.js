@@ -182,7 +182,19 @@ let cachedVersion;
 
 async function getWaVersion() {
   if (!cachedVersion) {
-    cachedVersion = (await baileys.fetchLatestBaileysVersion()).version;
+    // Resolve the revision served by WhatsApp Web itself. The Baileys
+    // repository's bundled revision can lag behind and trigger 405
+    // Connection Failure responses for both new and saved sessions.
+    const result = await baileys.fetchLatestWaWebVersion();
+
+    if (!result?.isLatest || !Array.isArray(result.version)) {
+      const reason = result?.error?.message || "WhatsApp Web version lookup was not confirmed";
+      console.error("[WA VERSION] Could not verify a current WhatsApp Web revision:", reason);
+      throw new Error("Could not verify the current WhatsApp Web version. Please retry shortly.");
+    }
+
+    cachedVersion = result.version;
+    console.log(`[WA VERSION] Using WhatsApp Web revision ${cachedVersion.join(".")}`);
   }
 
   return cachedVersion;
@@ -1369,7 +1381,8 @@ async function pairAccount(phoneNumber, callbacks = {}) {
     logger: pino({ level: "silent" }),
     printQRInTerminal: false,
     auth: state,
-    browser: baileys.Browsers.ubuntu("Chrome"),
+    // Pairing-code linking requires a valid, logical browser identity.
+    browser: baileys.Browsers.macOS("Google Chrome"),
     syncFullHistory: false,
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
@@ -1469,8 +1482,17 @@ async function pairAccount(phoneNumber, callbacks = {}) {
     }
 
     if (connection === "close") {
-      const statusCode = new Boom(lastDisconnect?.error)
+      const disconnectError = lastDisconnect?.error;
+      const statusCode = new Boom(disconnectError)
         ?.output?.statusCode;
+
+      if (statusCode === 405) {
+        console.warn("[PAIRING 405 DIAGNOSTIC]", {
+          message: disconnectError?.message || "Connection Failure",
+          data: disconnectError?.data || null,
+          output: disconnectError?.output?.payload || null
+        });
+      }
 
       cleanup();
 
