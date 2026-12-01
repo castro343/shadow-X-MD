@@ -26,7 +26,7 @@ const pino = require("pino");
 const chalk = require("chalk");
 const { Boom } = require("@hapi/boom");
 const { smsg } = require("./library/serialize");
-const { usePostgresAuthState, getAllSavedSessions, deleteSession, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken } = require("./library/postgresAuth");
+const { usePostgresAuthState, getAllSavedSessions, deleteSession, promoteAuthState, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken } = require("./library/postgresAuth");
 const tenant = require("./library/tenant");
 const config = () => require("./settings/config");
 
@@ -178,26 +178,36 @@ function readSettingsFile(phone) {
 }
 
 let baileys;
-let cachedVersion;
+let cachedVersionPromise;
 
 async function getWaVersion() {
-  if (!cachedVersion) {
-    // Resolve the revision served by WhatsApp Web itself. The Baileys
-    // repository's bundled revision can lag behind and trigger 405
-    // Connection Failure responses for both new and saved sessions.
-    const result = await baileys.fetchLatestWaWebVersion();
-
-    if (!result?.isLatest || !Array.isArray(result.version)) {
-      const reason = result?.error?.message || "WhatsApp Web version lookup was not confirmed";
-      console.error("[WA VERSION] Could not verify a current WhatsApp Web revision:", reason);
-      throw new Error("Could not verify the current WhatsApp Web version. Please retry shortly.");
-    }
-
-    cachedVersion = result.version;
-    console.log(`[WA VERSION] Using WhatsApp Web revision ${cachedVersion.join(".")}`);
+  if (!cachedVersionPromise) {
+    cachedVersionPromise = (async () => {
+      try {
+        // One shared lookup per process prevents every saved session from
+        // hammering WhatsApp Web's sw.js endpoint during a restart.
+        const result = await baileys.fetchLatestWaWebVersion();
+        if (Array.isArray(result?.version) && result.version.length) {
+          console.log(`[WA VERSION] Using WhatsApp Web revision ${result.version.join(".")}`);
+          return result.version;
+        }
+        throw result?.error || new Error("WhatsApp Web did not return a usable version");
+      } catch (liveError) {
+        console.warn("[WA VERSION] Live lookup unavailable; using Baileys' bundled revision:", liveError?.message || liveError);
+        const fallback = await baileys.fetchLatestBaileysVersion();
+        if (!Array.isArray(fallback?.version) || !fallback.version.length) {
+          throw new Error("Could not resolve a WhatsApp Web version. Please retry shortly.");
+        }
+        console.warn(`[WA VERSION] Fallback revision: ${fallback.version.join(".")}`);
+        return fallback.version;
+      }
+    })().catch(error => {
+      cachedVersionPromise = null;
+      throw error;
+    });
   }
 
-  return cachedVersion;
+  return cachedVersionPromise;
 }
 
 global.ghostMode = false;
@@ -1315,73 +1325,54 @@ global.startBot = startBot;
 // ======================================================
 
 async function pairAccount(phoneNumber, callbacks = {}) {
-  const onCode =
-    typeof callbacks.onCode === "function"
-      ? callbacks.onCode
-      : () => {};
-
-  const onConnected =
-    typeof callbacks.onConnected === "function"
-      ? callbacks.onConnected
-      : () => {};
-
-  const onError =
-    typeof callbacks.onError === "function"
-      ? callbacks.onError
-      : () => {};
+  const onCode = typeof callbacks.onCode === "function" ? callbacks.onCode : () => {};
+  const onConnected = typeof callbacks.onConnected === "function" ? callbacks.onConnected : () => {};
+  const onError = typeof callbacks.onError === "function" ? callbacks.onError : () => {};
 
   if (!validPhone(phoneNumber)) {
-    throw new Error(
-      "Invalid phone number. Use 10–15 digits with country code."
-    );
-  }
-
-  if (activeSockets.has(phoneNumber)) {
-    throw new Error("That number is already connected.");
+    throw new Error("Invalid phone number. Use 10–15 digits with country code.");
   }
 
   if (startingSockets.has(phoneNumber)) {
-    throw new Error("That account is currently starting.");
+    // Give an in-flight session restore a moment to settle before starting
+    // a fresh link attempt for the same number.
+    for (let attempt = 0; attempt < 20 && startingSockets.has(phoneNumber); attempt++) {
+      await delay(250);
+    }
+    if (startingSockets.has(phoneNumber)) {
+      throw new Error("This account is still restoring its saved connection. Try again in a moment.");
+    }
   }
 
-  if (pairingSockets.has(phoneNumber)) {
-    throw new Error(
-      "A pairing request for that number is already running."
-    );
+  // A new click replaces the previous pending code for this number. Only
+  // one temporary socket is kept alive, but users can retry immediately.
+  const previousPairing = pairingSockets.get(phoneNumber);
+  if (previousPairing?._cancelPairing) {
+    await previousPairing._cancelPairing();
   }
 
-  // Session cap (covers both the dashboard and the .pair command)
-  if (atCapacity()) {
-    throw new Error(
-      "Pairing is busy right now. Please try again in a few minutes."
-    );
+  const occupiedSlots = slotsInUse() - (activeSockets.has(phoneNumber) ? 1 : 0);
+  if (occupiedSlots >= MAX_SESSIONS) {
+    throw new Error("SHADOW is at its active session capacity. Disconnect an unused account before adding another.");
   }
 
-  if (!baileys) {
-    throw new Error("WhatsApp connection library is not ready.");
-  }
+  if (!baileys) throw new Error("WhatsApp connection library is not ready.");
 
-  const sessionPath = path.join(
-    sessionsDir,
-    phoneNumber
-  );
-
+  const sessionPath = path.join(sessionsDir, phoneNumber);
   fs.mkdirSync(sessionPath, { recursive: true });
 
   const version = await getWaVersion();
 
-  // IMPORTANT:
-  // Use the same SQLite database as startBot.
-  // Never delete the session directory here.
-
-  const { state, saveCreds } = await usePostgresAuthState(phoneNumber);
+  // Pair with isolated, fresh credentials. The current saved session is
+  // preserved until WhatsApp confirms the new link, then atomically replaced.
+  const pairingSessionId = `${phoneNumber}:pairing:${crypto.randomUUID()}`;
+  const { state, saveCreds } = await usePostgresAuthState(pairingSessionId);
 
   const tempSock = baileys.default({
     version,
     logger: pino({ level: "silent" }),
     printQRInTerminal: false,
     auth: state,
-    // Pairing-code linking requires a valid, logical browser identity.
     browser: baileys.Browsers.macOS("Google Chrome"),
     syncFullHistory: false,
     connectTimeoutMs: 60000,
@@ -1390,23 +1381,21 @@ async function pairAccount(phoneNumber, callbacks = {}) {
     markOnlineOnConnect: false
   });
 
+  tempSock._pairingAuthId = pairingSessionId;
   pairingSockets.set(phoneNumber, tempSock);
-
-  tempSock.ev.on("creds.update", saveCreds);
 
   let codeSent = false;
   let finished = false;
   let requestTimer = null;
+  let expiryTimer = null;
+  let saveQueue = Promise.resolve();
 
   const cleanup = () => {
-    if (requestTimer) {
-      clearTimeout(requestTimer);
-      requestTimer = null;
-    }
-
-    if (pairingSockets.get(phoneNumber) === tempSock) {
-      pairingSockets.delete(phoneNumber);
-    }
+    if (requestTimer) clearTimeout(requestTimer);
+    if (expiryTimer) clearTimeout(expiryTimer);
+    requestTimer = null;
+    expiryTimer = null;
+    if (pairingSockets.get(phoneNumber) === tempSock) pairingSockets.delete(phoneNumber);
   };
 
   const stopTemporarySocket = () => {
@@ -1416,75 +1405,151 @@ async function pairAccount(phoneNumber, callbacks = {}) {
     } catch {}
   };
 
+  const removeTemporaryAuth = async () => {
+    try {
+      await saveQueue;
+      await deleteSession(pairingSessionId);
+    } catch (error) {
+      console.error("[PAIRING TEMP AUTH CLEANUP]", error?.message || error);
+    }
+  };
+
+  const pauseCurrentSocket = () => {
+    const oldSock = activeSockets.get(phoneNumber);
+    if (!oldSock) return false;
+
+    oldSock._manualDisconnect = true;
+    if (oldSock._autobioInterval) clearInterval(oldSock._autobioInterval);
+    if (oldSock._presenceInterval) clearInterval(oldSock._presenceInterval);
+    if (oldSock._autobioTimeout) clearTimeout(oldSock._autobioTimeout);
+    if (oldSock._newsletterFollowTimeout) clearTimeout(oldSock._newsletterFollowTimeout);
+    if (oldSock._onlineNoticeTimeout) clearTimeout(oldSock._onlineNoticeTimeout);
+    if (oldSock._pairCleanup) clearTimeout(oldSock._pairCleanup);
+    activeSockets.delete(phoneNumber);
+    if (global.currentSock === oldSock) global.currentSock = activeSockets.values().next().value || null;
+    try {
+      oldSock.ev.removeAllListeners();
+      oldSock.end(undefined);
+    } catch {}
+    return true;
+  };
+
+  const fail = async error => {
+    if (finished) return;
+    finished = true;
+    cleanup();
+    stopTemporarySocket();
+    await removeTemporaryAuth();
+
+    // If a previously connected bot was left running while the new link
+    // was pending, its original auth state is still intact and can resume.
+    if (activeSockets.has(phoneNumber) === false && state.creds.registered !== true) {
+      // Do not start a second copy if a restore is already underway.
+      if (!startingSockets.has(phoneNumber)) {
+        const hasSavedSession = await getAllSavedSessions()
+          .then(ids => ids.includes(phoneNumber))
+          .catch(() => false);
+        if (hasSavedSession) {
+          setTimeout(() => startBot(phoneNumber).catch(() => {}), 1500);
+        }
+      }
+    }
+
+    try {
+      await onError(error instanceof Error ? error : new Error(String(error)));
+    } catch (callbackError) {
+      console.error("[PAIRING CALLBACK ERROR]", callbackError);
+    }
+  };
+
+  const finishSuccessfulPairing = async () => {
+    if (finished) return;
+    if (state.creds.registered !== true) {
+      await fail(new Error("WhatsApp closed the pairing connection before confirming the new device. Generate a fresh code and try again."));
+      return;
+    }
+
+    finished = true;
+    cleanup();
+
+    try {
+      await saveQueue;
+      await saveCreds();
+      pauseCurrentSocket();
+      await promoteAuthState(pairingSessionId, phoneNumber);
+      stopTemporarySocket();
+
+      try {
+        await onConnected();
+      } catch (callbackError) {
+        console.error("[PAIR CONNECTED CALLBACK]", callbackError);
+      }
+
+      setTimeout(() => {
+        startBot(phoneNumber).catch(error => {
+          console.error(`[PAIR START ERROR] ${phoneNumber}:`, error);
+        });
+      }, 1200);
+    } catch (error) {
+      stopTemporarySocket();
+      await removeTemporaryAuth();
+      console.error("[PAIR FINALIZE ERROR]", error?.stack || error);
+      try {
+        await onError(new Error("WhatsApp accepted the link, but SHADOW could not save the new session. Please retry; your previous saved session was preserved."));
+      } catch {}
+      if (!startingSockets.has(phoneNumber)) {
+        setTimeout(() => startBot(phoneNumber).catch(() => {}), 1500);
+      }
+    }
+  };
+
+  tempSock._cancelPairing = async () => {
+    await fail(new Error("The previous pairing code was replaced with a fresh request."));
+  };
+
+  tempSock.ev.on("creds.update", () => {
+    saveQueue = saveQueue.then(() => saveCreds()).catch(error => {
+      console.error("[PAIRING AUTH SAVE]", error?.message || error);
+    });
+  });
+
   tempSock.ev.on("connection.update", async update => {
     const { connection, lastDisconnect } = update;
 
-    if (
-      connection === "connecting" &&
-      !codeSent &&
-      !requestTimer
-    ) {
+    if (connection === "connecting" && !codeSent && !requestTimer) {
       requestTimer = setTimeout(async () => {
         try {
-          const code =
-            await tempSock.requestPairingCode(phoneNumber);
-
+          const code = await tempSock.requestPairingCode(phoneNumber);
           if (finished) return;
 
           codeSent = true;
-
-          const formatted =
-            code.match(/.{1,4}/g)?.join("-") || code;
-
+          const formatted = code.match(/.{1,4}/g)?.join("-") || code;
           await onCode(formatted);
 
-        } catch (err) {
-          if (finished) return;
-
-          finished = true;
-          cleanup();
-          stopTemporarySocket();
-
-          try {
-            await onError(err);
-          } catch (callbackError) {
-            console.error(
-              "[PAIRING CALLBACK ERROR]",
-              callbackError
-            );
-          }
+          // Pairing codes are short-lived. Keep the socket around briefly,
+          // then clean it up so another attempt can be started immediately.
+          expiryTimer = setTimeout(() => {
+            fail(new Error("This pairing code has expired. Generate a fresh code and enter it promptly in WhatsApp."));
+          }, 90000);
+        } catch (error) {
+          await fail(error);
         }
       }, 3000);
     }
 
     if (connection === "open") {
-      if (finished) return;
-
-      finished = true;
-      cleanup();
-
-      stopTemporarySocket();
-
-      try {
-        await onConnected();
-      } catch (err) {
-        console.error("[PAIR CONNECTED CALLBACK]", err);
-      }
-
-      setTimeout(() => {
-        startBot(phoneNumber).catch(err => {
-          console.error(
-            `[PAIR START ERROR] ${phoneNumber}:`,
-            err
-          );
-        });
-      }, 2500);
+      await finishSuccessfulPairing();
+      return;
     }
 
     if (connection === "close") {
       const disconnectError = lastDisconnect?.error;
-      const statusCode = new Boom(disconnectError)
-        ?.output?.statusCode;
+      const statusCode = new Boom(disconnectError)?.output?.statusCode;
+
+      if (statusCode === 515 && state.creds.registered === true) {
+        await finishSuccessfulPairing();
+        return;
+      }
 
       if (statusCode === 405) {
         console.warn("[PAIRING 405 DIAGNOSTIC]", {
@@ -1494,52 +1559,19 @@ async function pairAccount(phoneNumber, callbacks = {}) {
         });
       }
 
-      cleanup();
+      const message = statusCode === 401
+        ? "WhatsApp rejected this pairing session (401). Generate a fresh code and try again."
+        : statusCode === 405
+          ? "WhatsApp rejected the connection handshake (405). SHADOW is retry-ready; generate a fresh code shortly."
+          : statusCode === 408
+            ? "Pairing timed out (408). Generate a new code and enter it promptly."
+            : `Pairing connection closed (${statusCode || "unknown"}). Generate a fresh code and try again.`;
 
-      // WhatsApp may close the temporary pairing connection
-      // with 515 after successful pairing.
-      if (statusCode === 515) {
-        if (!finished) {
-          finished = true;
-
-          stopTemporarySocket();
-
-          setTimeout(() => {
-            startBot(phoneNumber).catch(err => {
-              console.error(
-                `[PAIR RESTART ERROR] ${phoneNumber}:`,
-                err
-              );
-            });
-          }, 5000);
-        }
-
-        return;
-      }
-
-      if (!finished) {
-        finished = true;
-        stopTemporarySocket();
-
-        const message = statusCode === 408
-          ? "Pairing timed out (408). Request a new code and enter it promptly."
-          : `Pairing connection closed (${statusCode || "unknown"}). Please try again.`;
-
-        try {
-          await onError(new Error(message));
-        } catch (callbackError) {
-          console.error(
-            "[PAIRING CALLBACK ERROR]",
-            callbackError
-          );
-        }
-      }
+      await fail(new Error(message));
     }
   });
 
-  return {
-    started: true
-  };
+  return { started: true };
 }
 
 global.pairAccount = pairAccount;
@@ -1706,7 +1738,6 @@ app.get("/api/status", (req, res) => {
 
 app.post(
   "/api/pair",
-  rateLimiter,
   async (req, res) => {
     const { phoneNumber } = req.body || {};
 
@@ -1717,51 +1748,18 @@ app.post(
       });
     }
 
-    if (activeSockets.has(phoneNumber)) {
-      return res.json({
-        success: true,
-        alreadyPaired: true,
-        needsControlToken: true
-      });
-    }
+    const existingControl = fs.existsSync(controlFile(phoneNumber));
+    const hasValidControl = existingControl && authorized(req, phoneNumber);
 
-    if (pairingSockets.has(phoneNumber)) {
-      return res.status(409).json({
-        success: false,
-        error: "A pairing request for this number is already running."
-      });
-    }
+    // A physical WhatsApp confirmation is the ownership check for re-linking.
+    // Do not block a returning number just because its old browser token is absent.
+    // If the browser lost its token, issue a replacement but only persist it
+    // after WhatsApp confirms that the device has actually linked.
+    const controlToken = hasValidControl
+      ? null
+      : crypto.randomBytes(32).toString("hex");
 
-    const existingControl = fs.existsSync(
-      controlFile(phoneNumber)
-    );
-
-    if (
-      existingControl &&
-      !authorized(req, phoneNumber)
-    ) {
-      return res.status(403).json({
-        success: false,
-        error: "This account is already registered. Use its saved dashboard access token."
-      });
-    }
-
-    // Check capacity BEFORE issuing a control token / creating folders
-    if (!existingControl && atCapacity()) {
-      return res.status(503).json({
-        success: false,
-        error: "Pairing is busy right now. Please try again in a few minutes."
-      });
-    }
-
-    try {
-      let controlToken = null;
-
-      if (!existingControl) {
-        controlToken = await issueControlToken(phoneNumber);
-      }
-
-      await pairAccount(phoneNumber, {
+    await pairAccount(phoneNumber, {
         onCode: code => {
           if (res.headersSent) return;
 
@@ -1773,7 +1771,18 @@ app.post(
           });
         },
 
-        onConnected: () => {
+        onConnected: async () => {
+          if (controlToken) {
+            const tokenHash = hashToken(controlToken);
+            fs.mkdirSync(path.dirname(controlFile(phoneNumber)), { recursive: true });
+            fs.writeFileSync(
+              controlFile(phoneNumber),
+              JSON.stringify({ tokenHash, createdAt: new Date().toISOString() }, null, 2),
+              { mode: 0o600 }
+            );
+            await saveControlToken(phoneNumber, tokenHash);
+          }
+
           console.log(
             `✅ Dashboard pairing completed for ${phoneNumber}`
           );
