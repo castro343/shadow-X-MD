@@ -180,6 +180,20 @@ function readSettingsFile(phone) {
 let baileys;
 let cachedVersionPromise;
 
+// The service previously received this revision directly from WhatsApp Web.
+// Baileys rc14 can silently return its bundled revision with isLatest:false
+// when sw.js is rate-limited. Never downgrade below the last observed live
+// revision: doing so is known to trigger 405 / "Couldn't link device".
+const MIN_KNOWN_GOOD_WA_REVISION = [2, 3000, 1056658690];
+
+function compareWaVersions(left, right) {
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] || 0) - (right[i] || 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
 async function getWaVersion() {
   if (!cachedVersionPromise) {
     cachedVersionPromise = (async () => {
@@ -187,20 +201,46 @@ async function getWaVersion() {
         // One shared lookup per process prevents every saved session from
         // hammering WhatsApp Web's sw.js endpoint during a restart.
         const result = await baileys.fetchLatestWaWebVersion();
-        if (Array.isArray(result?.version) && result.version.length) {
-          console.log(`[WA VERSION] Using WhatsApp Web revision ${result.version.join(".")}`);
-          return result.version;
+        const candidate = result?.version;
+        const isUsableLiveVersion =
+          result?.isLatest === true &&
+          Array.isArray(candidate) &&
+          candidate.length === 3 &&
+          compareWaVersions(candidate, MIN_KNOWN_GOOD_WA_REVISION) >= 0;
+
+        if (isUsableLiveVersion) {
+          console.log(`[WA VERSION] Using verified live WhatsApp Web revision ${candidate.join(".")}`);
+          return candidate;
         }
-        throw result?.error || new Error("WhatsApp Web did not return a usable version");
+
+        console.warn("[WA VERSION] Rejected stale/unverified WhatsApp Web response:", {
+          version: Array.isArray(candidate) ? candidate.join(".") : null,
+          isLatest: result?.isLatest === true,
+          minimumAccepted: MIN_KNOWN_GOOD_WA_REVISION.join("."),
+          error: result?.error?.message || null
+        });
       } catch (liveError) {
-        console.warn("[WA VERSION] Live lookup unavailable; using Baileys' bundled revision:", liveError?.message || liveError);
-        const fallback = await baileys.fetchLatestBaileysVersion();
-        if (!Array.isArray(fallback?.version) || !fallback.version.length) {
-          throw new Error("Could not resolve a WhatsApp Web version. Please retry shortly.");
-        }
-        console.warn(`[WA VERSION] Fallback revision: ${fallback.version.join(".")}`);
-        return fallback.version;
+        console.warn("[WA VERSION] Live lookup failed:", liveError?.message || liveError);
       }
+
+      // Keep pairing usable during sw.js 429/503 responses, but never fall
+      // back to the stale rc14 bundled revision that WhatsApp rejects.
+      let selected = MIN_KNOWN_GOOD_WA_REVISION;
+      try {
+        const fallback = await baileys.fetchLatestBaileysVersion();
+        if (
+          fallback?.isLatest === true &&
+          Array.isArray(fallback.version) &&
+          compareWaVersions(fallback.version, selected) > 0
+        ) {
+          selected = fallback.version;
+        }
+      } catch (fallbackError) {
+        console.warn("[WA VERSION] Baileys fallback lookup failed:", fallbackError?.message || fallbackError);
+      }
+
+      console.warn(`[WA VERSION] Using last-known-good revision ${selected.join(".")} (no downgrade)`);
+      return selected;
     })().catch(error => {
       cachedVersionPromise = null;
       throw error;
