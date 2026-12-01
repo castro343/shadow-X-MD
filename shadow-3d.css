@@ -185,3 +185,43 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
   .page { animation: none !important; }
   .intro-skip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
+
+
+/* MOBILE LIVE FEEDBACK — low-cost motion after the performance guard */
+@keyframes shadowMobileGlow {
+  0%, 100% { opacity: .68; }
+  50% { opacity: 1; }
+}
+@keyframes shadowMobilePageIn {
+  from { opacity: .82; }
+  to { opacity: 1; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  /* Keep expensive transforms and blur disabled, but restore subtle visual life. */
+  .shadow3d-kicker i {
+    animation: shadowMobileGlow 2.8s ease-in-out infinite !important;
+  }
+  .shadow3d-core {
+    animation: shadowMobileGlow 3.6s ease-in-out infinite !important;
+  }
+  .shadow3d-orbit {
+    animation: shadowMobileGlow 5s ease-in-out infinite !important;
+  }
+  .shadow3d-orbit.orbit2 { animation-delay: .7s !important; }
+  .shadow3d-orbit.orbit3 { animation-delay: 1.4s !important; }
+  .shadow3d-cube { animation: shadowMobileGlow 3.2s ease-in-out infinite !important; }
+  .page.active {
+    animation: shadowMobilePageIn .22s ease-out both !important;
+  }
+  .btn, .shadow3d-action, .nav button {
+    transition: opacity .16s ease !important;
+  }
+  .btn:active, .shadow3d-action:active, .nav button:active {
+    opacity: .78 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shadow3d-kicker i, .shadow3d-core, .shadow3d-orbit, .shadow3d-cube, .page.active {
+    animation: none !important;
+  }
+}
