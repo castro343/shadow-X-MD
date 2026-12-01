@@ -1351,6 +1351,7 @@ async function pairAccount(phoneNumber, callbacks = {}) {
     await previousPairing._cancelPairing();
   }
 
+  clearReconnectTimer(phoneNumber);
   const occupiedSlots = slotsInUse() - (activeSockets.has(phoneNumber) ? 1 : 0);
   if (occupiedSlots >= MAX_SESSIONS) {
     throw new Error("SHADOW is at its active session capacity. Disconnect an unused account before adding another.");
@@ -1759,7 +1760,8 @@ app.post(
       ? null
       : crypto.randomBytes(32).toString("hex");
 
-    await pairAccount(phoneNumber, {
+    try {
+      await pairAccount(phoneNumber, {
         onCode: code => {
           if (res.headersSent) return;
 
