@@ -598,7 +598,7 @@ async function pairDevice(which='quick'){
   btn.disabled=true;btn.textContent='Connecting…';
   feedback(fb,'Contacting SHADOW X MD server…');$(box).style.display='none';
   const d=await api('/api/pair',{
-   method:'POST',headers:{'Content-Type':'application/json'},
+   method:'POST',headers:{'Content-Type':'application/json',...(tokenFor(phone)?{'Authorization':'Bearer '+tokenFor(phone)}:{})},
    body:JSON.stringify({phoneNumber:phone})
   });
   if(d.alreadyPaired){
