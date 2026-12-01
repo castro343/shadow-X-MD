@@ -161,6 +161,39 @@ async function getAllSavedSessions() {
   return res.rows.map(row => row.session_id);
 }
 
+async function promoteAuthState(sourceSessionId, targetSessionId) {
+  await initPromise;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const source = await client.query(
+      'SELECT key_id, key_data FROM whatsapp_sessions WHERE session_id = $1',
+      [sourceSessionId]
+    );
+    const credsRow = source.rows.find(row => row.key_id === 'creds');
+    if (!credsRow) throw new Error('Temporary pairing credentials were not saved.');
+    const creds = JSON.parse(credsRow.key_data, reviver);
+    if (creds.registered !== true) throw new Error('WhatsApp has not confirmed the linked device.');
+
+    await client.query('DELETE FROM whatsapp_sessions WHERE session_id = $1', [targetSessionId]);
+    if (source.rows.length) {
+      await client.query(
+        `INSERT INTO whatsapp_sessions (session_id, key_id, key_data)
+         SELECT $2, key_id, key_data FROM whatsapp_sessions WHERE session_id = $1`,
+        [sourceSessionId, targetSessionId]
+      );
+    }
+    await client.query('DELETE FROM whatsapp_sessions WHERE session_id = $1', [sourceSessionId]);
+    await client.query('COMMIT');
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+
 async function deleteSession(sessionId) {
   await initPromise;
   const client = await pool.connect();
@@ -246,6 +279,7 @@ module.exports = {
   usePostgresAuthState,
   getAllSavedSessions,
   deleteSession,
+  promoteAuthState,
   getSessionSettings,
   saveSessionSettings,
   getTenantData,
