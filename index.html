@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SHADOW X MD | Control Center</title>
-<meta name="description" content="SHADOW X MD WhatsApp bot control center. Created and published by CAHEZTECH.">
+<meta name="description" content="SHADOW X MD WhatsApp bot control center.">
 <meta name="theme-color" content="#10111a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SHADOW X MD | Control Center">
@@ -186,27 +186,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
  .stat-value{font-size:25px}.social-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:420px){.social-links{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:22px}}
-
-/* SHADOW X MD INTRO VIDEO */
-.intro-screen{position:fixed;inset:0;z-index:100000;background:#050509;display:none;align-items:center;justify-content:center;overflow:hidden}
-@media (min-width:761px) and (pointer:fine){.intro-screen{display:flex}}
-.intro-screen[hidden]{display:none}
-.intro-screen video{width:100%;height:100%;object-fit:contain;background:#050509}
-.intro-skip{position:absolute;right:clamp(16px,4vw,34px);bottom:clamp(18px,5vh,40px);border:1px solid #ffffff55;border-radius:30px;background:#111827dd;color:#fff;padding:11px 18px;font:600 13px 'DM Sans',sans-serif;cursor:pointer;backdrop-filter:blur(12px)}
-.intro-skip:focus-visible{outline:2px solid #ff477e;outline-offset:3px}
-
 </style>
-<link rel="stylesheet" href="/glass.css?v=1">
-<link rel="stylesheet" href="/shadow-3d.css?v=1">\n</head>
+</head>
 
 <body>
-
-<!-- SHADOW X MD BRAND INTRO: repeats on every page load/reload -->
-<div class="intro-screen" id="shadowIntro" role="dialog" aria-label="SHADOW X MD introduction">
- <video id="shadowIntroVideo" muted playsinline preload="none"></video>
- <button class="intro-skip" id="shadowIntroSkip" type="button">Skip intro <span aria-hidden="true">→</span></button>
-</div>
-
 <div class="app">
 <aside class="sidebar" id="sidebar">
  <div class="brand">
@@ -230,7 +213,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
  </div>
  <div class="side-bottom">
   SHADOW X MD Control Center<br><span id="sideApi">Connecting to API…</span><br>
-  © <span id="year"></span> SHADOW · CAHEZTECH
+  © <span id="year"></span> CAHEZTECH
  </div>
 </aside>
 
@@ -403,7 +386,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
  </div>
  <p class="social-note">Follow SHADOW X MD for updates, announcements, support and project releases.</p>
  <div class="copyright-footer">
-  <span>© <span id="yearFooter"></span> SHADOW X MD · Created &amp; Published by CAHEZTECH</span>
+  <span>© <span id="yearFooter"></span> SHADOW X MD · Created & published by CAHEZTECH</span>
   <span>Control Center · Secure session management</span>
  </div>
 </footer>
@@ -761,42 +744,7 @@ async function togglePlugin(name,enabled){
 }
 
 /* STARTUP */
-
-/* BRAND INTRO VIDEO */
-function closeShadowIntro(){
- const screen=$('shadowIntro');
- const video=$('shadowIntroVideo');
- if(!screen||screen.hidden)return;
- screen.hidden=true;
- if(video){video.pause();video.removeAttribute('src');video.load();}
-}
-function initShadowIntro(){
- const screen=$('shadowIntro');
- const video=$('shadowIntroVideo');
- const skip=$('shadowIntroSkip');
- if(!screen||!video)return;
- const desktop=window.matchMedia('(min-width: 761px) and (pointer: fine)').matches;
- if(!desktop){
-  screen.hidden=true;
-  video.remove();
-  return;
- }
- screen.hidden=false;
- if(skip)skip.addEventListener('click',closeShadowIntro);
- const source=document.createElement('source');
- source.src='/intro.mp4';
- source.type='video/mp4';
- video.appendChild(source);
- video.addEventListener('ended',closeShadowIntro,{once:true});
- video.addEventListener('error',closeShadowIntro,{once:true});
- const safetyTimer=setTimeout(closeShadowIntro,12000);
- screen.addEventListener('transitionend',()=>clearTimeout(safetyTimer),{once:true});
- video.load();
- video.play().catch(()=>{});
-}
-
 document.addEventListener('DOMContentLoaded',()=>{
- initShadowIntro();
  const y=new Date().getFullYear();
  $('year').textContent=y;$('yearFooter').textContent=y;
  applyTheme(localStorage.getItem('shadow-x-md-theme')||'dark');
@@ -805,6 +753,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  setInterval(refreshAll,30000);
 });
 </script>
-<script src="/glass.js?v=1"></script>
-<script src="/shadow-3d.js?v=1"></script>\n</body>
+</body>
 </html>
