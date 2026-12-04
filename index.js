@@ -51,22 +51,41 @@ const INACTIVITY_MESSAGES = {
   3: { title: "Look who we haven't seen! 👑", body: "Your SHADOW dashboard is waiting for your grand return." }
 };
 async function sendPushToSession(sessionId, payload, category) {
-  if (!pushConfigured) return;
+  if (!pushConfigured) return { attempted: 0, sent: 0, failed: 0, skipped: 0, reason: "Push is not configured." };
   const subscriptions = await getPushSubscriptions(sessionId);
-  await Promise.allSettled(subscriptions.map(async row => {
-    if (row.preferences && row.preferences[category || "updates"] === false) return;
+  const results = await Promise.all(subscriptions.map(async row => {
+    if (category && row.preferences && row.preferences[category] === false) {
+      return { status: "skipped", reason: "Disabled by preference" };
+    }
     try {
-      await webpush.sendNotification(row.subscription, JSON.stringify({
+      const result = await webpush.sendNotification(row.subscription, JSON.stringify({
         title: payload.title || "SHADOW X MD",
         body: payload.body || "There's an update waiting for you.",
         url: payload.url || "/",
         tag: payload.tag || "shadow-pulse"
       }), { TTL: 86400, urgency: "normal" });
+      console.log("[SHADOW PULSE] Push accepted by provider:", result.statusCode || 201, "subscription", row.id);
+      return { status: "sent", statusCode: result.statusCode || 201 };
     } catch (error) {
-      if (error.statusCode === 404 || error.statusCode === 410) await deletePushSubscription(sessionId, row.subscription.endpoint).catch(() => {});
-      else console.warn("[SHADOW PULSE] Delivery failed:", error.statusCode || error.message);
+      console.error("[SHADOW PULSE] Push delivery failed:", {
+        statusCode: error.statusCode || null,
+        message: error.message,
+        body: error.body || null,
+        subscriptionId: row.id
+      });
+      if (error.statusCode === 404 || error.statusCode === 410) {
+        await deletePushSubscription(sessionId, row.subscription.endpoint).catch(() => {});
+      }
+      return { status: "failed", statusCode: error.statusCode || null, reason: error.message };
     }
   }));
+  return {
+    attempted: results.length,
+    sent: results.filter(item => item.status === "sent").length,
+    failed: results.filter(item => item.status === "failed").length,
+    skipped: results.filter(item => item.status === "skipped").length,
+    failures: results.filter(item => item.status === "failed").map(item => ({ statusCode: item.statusCode, reason: item.reason }))
+  };
 }
 async function runInactivityPushSweep() {
   if (!pushConfigured) return;
@@ -2124,8 +2143,18 @@ app.post("/api/push/test", async (req, res) => {
   try {
     const subscriptions = await getPushSubscriptions(phoneNumber);
     if (!subscriptions.length) return res.status(404).json({ error: "Enable push notifications on this browser first." });
-    await sendPushToSession(phoneNumber, { title: "SHADOW PULSE test ⚡", body: "It works! SHADOW can reach you while the dashboard is closed.", url: "/", tag: "shadow-pulse-test" }, "test");
-    res.json({ success: true });
+    const delivery = await sendPushToSession(phoneNumber, { title: "SHADOW PULSE test ⚡", body: "It works! SHADOW can reach you while the dashboard is closed.", url: "/", tag: "shadow-pulse-test" }, "test");
+    if (delivery.sent < 1) {
+      console.warn("[SHADOW PULSE] Test did not reach a push provider:", JSON.stringify(delivery));
+      return res.status(502).json({
+        success: false,
+        error: delivery.attempted === 0
+          ? "No saved push subscription was found for this account. Disable and re-enable notifications on this browser."
+          : "The push provider rejected the notification. Please re-enable notifications on this browser.",
+        delivery
+      });
+    }
+    res.json({ success: true, delivery });
   } catch (error) { res.status(500).json({ error: "Could not send a test notification." }); }
 });
 // ======================================================
