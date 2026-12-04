@@ -2002,6 +2002,11 @@ app.post(
           console.log(
             `✅ Dashboard pairing completed for ${phoneNumber}`
           );
+          sendPushToSession(phoneNumber, {
+            title: "New device linked 🔐",
+            body: "A WhatsApp linked-device session was confirmed for your SHADOW account.",
+            url: "/", tag: "shadow-security-pairing"
+          }, "security").catch(() => {});
         },
 
         onError: err => {
@@ -2119,7 +2124,7 @@ app.post("/api/push/test", async (req, res) => {
   try {
     const subscriptions = await getPushSubscriptions(phoneNumber);
     if (!subscriptions.length) return res.status(404).json({ error: "Enable push notifications on this browser first." });
-    await sendPushToSession(phoneNumber, { title: "SHADOW PULSE test ⚡", body: "It works! SHADOW can reach you while the dashboard is closed.", url: "/", tag: "shadow-pulse-test" }, "updates");
+    await sendPushToSession(phoneNumber, { title: "SHADOW PULSE test ⚡", body: "It works! SHADOW can reach you while the dashboard is closed.", url: "/", tag: "shadow-pulse-test" }, "test");
     res.json({ success: true });
   } catch (error) { res.status(500).json({ error: "Could not send a test notification." }); }
 });
