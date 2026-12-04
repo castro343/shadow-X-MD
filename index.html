@@ -87,7 +87,18 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .feedback.success{background:#20d99616;color:#56e9b5}
 .pair-code{display:none;margin-top:15px;padding:15px;border:1px dashed #8b719e;border-radius:12px;text-align:center}
 .pair-code strong{display:block;font:700 26px 'Space Grotesk';letter-spacing:4px;margin:9px}
-.qr-image{display:block;max-width:210px;width:100%;margin:14px auto;border-radius:12px;background:white;padding:8px}
+.qr-image{display:block;max-width:260px;width:100%;margin:0 auto;border-radius:12px;background:#fff;padding:9px}
+.pair-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.pair-method{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--muted);font-weight:700;cursor:pointer}
+.pair-method.active{background:#fff;color:#080808;border-color:#fff}
+body.light .pair-method.active{background:#111;color:#fff;border-color:#111}
+.qr-pair-panel{text-align:center;padding:12px 4px 3px}
+.qr-frame{position:relative;width:min(100%,280px);margin:10px auto 12px;padding:9px;background:#fff;border:1px solid #ddd;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.qr-frame .qr-image{max-width:100%;margin:0;border-radius:8px;padding:0}
+.qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;object-fit:cover;border:5px solid #fff;border-radius:12px;background:#fff;box-shadow:0 2px 9px rgba(0,0,0,.2)}
+.qr-brand{font:700 12px 'Space Grotesk';letter-spacing:1.4px;color:var(--text);margin:8px 0}
+.qr-brand span{color:var(--muted);padding:0 4px}
+.qr-pair-panel .mini{max-width:300px;margin:0 auto;line-height:1.6}
 .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .row .btn{flex:1}
 .mini{font-size:11px;color:var(--muted);line-height:1.6}
@@ -280,9 +291,20 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
   <div class="card">
    <div class="card-title"><h2>Quick connect</h2><span>WhatsApp linked devices</span></div>
    <div class="field"><label for="phoneQuick">WHATSAPP PHONE NUMBER</label><input type="tel" id="phoneQuick" autocomplete="tel"></div>
+   <div class="pair-methods" role="group" aria-label="Pairing method">
+    <button type="button" class="pair-method active" id="pairQuickCodeMethod" onclick="setPairMethod('quick','code')">Pair with code</button>
+    <button type="button" class="pair-method" id="pairQuickQrMethod" onclick="setPairMethod('quick','qr')">Pair with QR</button>
+   </div>
    <button class="btn" id="pairQuick" onclick="pairDevice()">Generate pairing code →</button>
    <div id="pairFeedback" class="feedback" role="status"></div>
-   <div id="pairCode" class="pair-code"><div class="mini">Enter this code in WhatsApp → Linked devices → Link a device</div><strong id="codeValue">----</strong><button class="btn secondary" onclick="copyCode()">Copy code</button></div>
+   <div id="pairCode" class="pair-code">
+    <div id="pairCodeDetailsQuick"><div class="mini">Enter this code in WhatsApp → Linked devices → Link with phone number instead</div><strong id="codeValue">----</strong><button class="btn secondary" onclick="copyCode()">Copy code</button></div>
+    <div class="qr-pair-panel" id="pairQrPanelQuick" hidden>
+     <div class="qr-frame"><img id="pairQrQuick" class="qr-image" alt="Live WhatsApp pairing QR code"><img class="qr-logo" src="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg" alt="SHADOW logo"></div>
+     <div class="qr-brand">SHADOW X MD <span>·</span> CAHEZTECH</div>
+     <p class="mini" id="pairQrHintQuick">Open WhatsApp → Linked devices → Link a device, then scan this QR</p>
+    </div>
+   </div>
    <div class="mini" style="margin-top:13px">Your phone number is used only to link and manage your session.</div>
   </div>
   <div class="card">
@@ -300,13 +322,22 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
   <div class="card">
    <div class="card-title"><h2>Link a WhatsApp device</h2><span>Secure pairing</span></div>
    <div class="field"><label for="phoneFull">PHONE NUMBER</label><input type="tel" id="phoneFull" autocomplete="tel"></div>
+   <div class="pair-methods" role="group" aria-label="Pairing method">
+    <button type="button" class="pair-method active" id="pairFullCodeMethod" onclick="setPairMethod('full','code')">Pair with code</button>
+    <button type="button" class="pair-method" id="pairFullQrMethod" onclick="setPairMethod('full','qr')">Pair with QR</button>
+   </div>
    <button class="btn" id="pairFull" onclick="pairDevice('full')">Generate pairing code →</button>
    <div id="pairFeedbackFull" class="feedback" role="status"></div>
    <div id="pairCodeFull" class="pair-code">
-    <div class="mini">Enter the code in WhatsApp → Linked devices</div>
-    <strong id="codeValueFull">----</strong>
-    <button class="btn secondary" onclick="copyCode('full')">Copy code</button>
-    <img id="pairQr" class="qr-image" alt="WhatsApp pairing QR code" hidden>
+    <div id="pairCodeDetailsFull"><div class="mini">Enter this code in WhatsApp → Linked devices → Link with phone number instead</div>
+     <strong id="codeValueFull">----</strong>
+     <button class="btn secondary" onclick="copyCode('full')">Copy code</button>
+    </div>
+    <div class="qr-pair-panel" id="pairQrPanelFull" hidden>
+     <div class="qr-frame"><img id="pairQr" class="qr-image" alt="Live WhatsApp pairing QR code"><img class="qr-logo" src="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg" alt="SHADOW logo"></div>
+     <div class="qr-brand">SHADOW X MD <span>·</span> CAHEZTECH</div>
+     <p class="mini" id="pairQrHintFull">Open WhatsApp → Linked devices → Link a device, then scan this QR</p>
+    </div>
    </div>
   </div>
   <div class="card">
@@ -454,7 +485,8 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
 <script>
 const AU=(window.SHADOW_XMD_API_URL||window.location.origin).replace(/\/+$/,'');
 const $=id=>document.getElementById(id);
-let phoneInputs={},currentCode='',currentPhone='',pluginsCache=[],pairingExpiryInterval=null;
+let phoneInputs={},currentCode='',currentPhone='',pluginsCache=[],pairingExpiryInterval=null,pairQrPollInterval=null;
+const pairMethods={quick:'code',full:'code'};
 
 const tokenKey=p=>`shadow-x-md-control-${p}`;
 const tokenFor=p=>localStorage.getItem(tokenKey(p))||'';
@@ -632,45 +664,89 @@ function validPhone(id){
  if(!iti||!iti.isValidNumber())throw Error('Enter a valid phone number with the correct country code.');
  return iti.getNumber().replace('+','').replace(/\D/g,'');
 }
+function setPairMethod(which,method){
+ if(!pairMethods[which])return;
+ pairMethods[which]=method==='qr'?'qr':'code';
+ const codeButton=$(which==='full'?'pairFullCodeMethod':'pairQuickCodeMethod');
+ const qrButton=$(which==='full'?'pairFullQrMethod':'pairQuickQrMethod');
+ codeButton?.classList.toggle('active',pairMethods[which]==='code');
+ qrButton?.classList.toggle('active',pairMethods[which]==='qr');
+ const pairButton=$(which==='full'?'pairFull':'pairQuick');
+ if(pairButton)pairButton.textContent=pairMethods[which]==='qr'?'Generate QR code →':'Generate pairing code →';
+}
+async function pollPairingQr(sessionId,which){
+ const img=$(which==='full'?'pairQr':'pairQrQuick');
+ const hint=$(which==='full'?'pairQrHintFull':'pairQrHintQuick');
+ try{
+  const d=await api('/api/pair/qr?sessionId='+encodeURIComponent(sessionId));
+  if(d.qr&&img.src!==d.qr)img.src=d.qr;
+  if(d.status==='connected'){
+   if(pairQrPollInterval)clearInterval(pairQrPollInterval);pairQrPollInterval=null;
+   img.hidden=true;
+   hint.textContent='Device linked successfully. SHADOW is starting your session…';
+   feedback(which==='full'?'pairFeedbackFull':'pairFeedback','WhatsApp linked successfully. SHADOW is starting your bot session.','success');
+   activity('Completed WhatsApp QR pairing');
+  }else if(d.status==='failed'){
+   if(pairQrPollInterval)clearInterval(pairQrPollInterval);pairQrPollInterval=null;
+   img.hidden=true;
+   feedback(which==='full'?'pairFeedbackFull':'pairFeedback',d.error||'QR pairing failed. Generate a fresh QR.','error');
+  }
+ }catch(e){
+  if(pairQrPollInterval)clearInterval(pairQrPollInterval);pairQrPollInterval=null;
+  feedback(which==='full'?'pairFeedbackFull':'pairFeedback',e.message,'error');
+ }
+}
 async function pairDevice(which='quick'){
- const id=which==='full'?'phoneFull':'phoneQuick';
- const btn=$(which==='full'?'pairFull':'pairQuick');
- const fb=which==='full'?'pairFeedbackFull':'pairFeedback';
- const box=which==='full'?'pairCodeFull':'pairCode';
- const code=which==='full'?'codeValueFull':'codeValue';
+ const full=which==='full';
+ const id=full?'phoneFull':'phoneQuick';
+ const btn=$(full?'pairFull':'pairQuick');
+ const fb=full?'pairFeedbackFull':'pairFeedback';
+ const box=$(full?'pairCodeFull':'pairCode');
+ const codeDetails=$(full?'pairCodeDetailsFull':'pairCodeDetailsQuick');
+ const qrPanel=$(full?'pairQrPanelFull':'pairQrPanelQuick');
+ const qrImg=$(full?'pairQr':'pairQrQuick');
+ const code=$(full?'codeValueFull':'codeValue');
+ const method=pairMethods[which]||'code';
  try{
   const phone=validPhone(id);currentPhone=phone;
+  if(pairQrPollInterval){clearInterval(pairQrPollInterval);pairQrPollInterval=null}
+  if(pairingExpiryInterval){clearInterval(pairingExpiryInterval);pairingExpiryInterval=null}
   btn.disabled=true;btn.textContent='Connecting…';
-  feedback(fb,'Contacting SHADOW X MD server…');$(box).style.display='none';
+  feedback(fb,'Contacting SHADOW X MD server…');box.style.display='none';
+  qrPanel.hidden=true;qrImg.hidden=true;codeDetails.style.display='';
   const d=await api('/api/pair',{
    method:'POST',headers:{'Content-Type':'application/json',...(tokenFor(phone)?{'Authorization':'Bearer '+tokenFor(phone)}:{})},
-   body:JSON.stringify({phoneNumber:phone})
+   body:JSON.stringify({phoneNumber:phone,method})
   });
-  if(!d.code)throw Error('The server did not return a pairing code.');
+  if(method==='code'&&!d.code)throw Error('The server did not return a pairing code.');
+  if(method==='qr'&&(!d.qr||!d.sessionId))throw Error('The server did not return a WhatsApp QR session.');
   if(d.controlToken)localStorage.setItem(tokenKey(phone),d.controlToken);
   localStorage.setItem('shadow-x-md-last-phone',phone);
-  currentCode=d.code;$(code).textContent=d.code;$(box).style.display='block';
-  const qr=d.qr||d.qrCode||d.qrcode;
-  const qrImg=which==='full'?$('pairQr'):null;
-  if(qrImg&&qr){
-   qrImg.src=qr.startsWith('data:')?qr:'data:image/png;base64,'+qr;
-   qrImg.hidden=false;
+  $(box.id).style.display='block';
+  if(method==='code'){
+   currentCode=d.code;code.textContent=d.code;
+   feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires shortly.','success');
+   let secondsLeft=25;
+   pairingExpiryInterval=setInterval(()=>{
+    secondsLeft--;
+    if(secondsLeft<=0){
+     clearInterval(pairingExpiryInterval);pairingExpiryInterval=null;
+     feedback(fb,'This code may have expired. Generate a fresh one and enter it promptly.','error');
+    }else{
+     feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires in '+secondsLeft+' seconds.','success');
+    }
+   },1000);
+   activity('Generated a WhatsApp pairing code');
+  }else{
+   codeDetails.style.display='none';qrPanel.hidden=false;
+   qrImg.src=d.qr;qrImg.hidden=false;
+   feedback(fb,'Your SHADOW QR is ready. Scan it in WhatsApp → Linked devices → Link a device. The QR refreshes automatically.','success');
+   const sessionId=d.sessionId;
+   pairQrPollInterval=setInterval(()=>pollPairingQr(sessionId,which),3500);
+   activity('Generated a branded WhatsApp QR code');
   }
-  if(pairingExpiryInterval)clearInterval(pairingExpiryInterval);
-  let secondsLeft=25;
-  feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires in 25 seconds.','success');
-  pairingExpiryInterval=setInterval(()=>{
-   secondsLeft--;
-   if(secondsLeft<=0){
-    clearInterval(pairingExpiryInterval);pairingExpiryInterval=null;
-    feedback(fb,'This code may have expired. Generate a fresh one and enter it promptly.','error');
-   }else{
-    feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires in '+secondsLeft+' seconds.','success');
-   }
-  },1000);
-  activity('Generated a WhatsApp pairing code');
  }catch(e){feedback(fb,e.message,'error')}
- finally{btn.disabled=false;btn.textContent='Generate pairing code →'}
+ finally{btn.disabled=false;btn.textContent=method==='qr'?'Generate QR code →':'Generate pairing code →'}
 }
 async function copyCode(which='quick'){
  const id=which==='full'?'codeValueFull':'codeValue';const v=$(id).textContent;
