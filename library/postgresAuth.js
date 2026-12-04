@@ -62,6 +62,19 @@ async function initTables() {
           token_hash VARCHAR(128) NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        CREATE TABLE IF NOT EXISTS shadow_push_subscriptions (
+          id BIGSERIAL PRIMARY KEY,
+          session_id VARCHAR(255) NOT NULL,
+          endpoint TEXT NOT NULL UNIQUE,
+          subscription JSONB NOT NULL,
+          preferences JSONB NOT NULL DEFAULT '{"funny":true,"botStatus":true,"updates":true,"security":true}'::jsonb,
+          last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          inactivity_stage SMALLINT NOT NULL DEFAULT 0,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS shadow_push_session_idx ON shadow_push_subscriptions(session_id);
+        CREATE INDEX IF NOT EXISTS shadow_push_inactivity_idx ON shadow_push_subscriptions(last_seen, inactivity_stage);
       `);
       console.log('[DATABASE] PostgreSQL tables ready.');
       return;
@@ -218,6 +231,7 @@ async function deleteSession(sessionId) {
     await client.query('DELETE FROM whatsapp_sessions WHERE session_id = $1', [sessionId]);
     await client.query('DELETE FROM whatsapp_settings WHERE session_id = $1', [sessionId]);
     await client.query('DELETE FROM whatsapp_control_tokens WHERE session_id = $1', [sessionId]);
+    await client.query('DELETE FROM shadow_push_subscriptions WHERE session_id = $1', [sessionId]);
     await client.query('DELETE FROM whatsapp_tenant_data WHERE session_id = $1', [sessionId]);
     await client.query('COMMIT');
   } catch (error) {
@@ -277,6 +291,45 @@ async function saveSessionSettings(sessionId, settings) {
   );
 }
 
+async function savePushSubscription(sessionId, subscription, preferences) {
+  await initPromise;
+  await pool.query(
+    'INSERT INTO shadow_push_subscriptions (session_id, endpoint, subscription, preferences, last_seen, inactivity_stage) VALUES ($1, $2, $3::jsonb, $4::jsonb, NOW(), 0) ON CONFLICT (endpoint) DO UPDATE SET session_id = EXCLUDED.session_id, subscription = EXCLUDED.subscription, preferences = EXCLUDED.preferences, last_seen = NOW(), inactivity_stage = 0, updated_at = NOW()',
+    [sessionId, subscription.endpoint, JSON.stringify(subscription), JSON.stringify(preferences)]
+  );
+}
+async function getPushSubscriptions(sessionId) {
+  await initPromise;
+  const res = await pool.query('SELECT id, subscription, preferences FROM shadow_push_subscriptions WHERE session_id = $1', [sessionId]);
+  return res.rows;
+}
+async function getPushSubscriptionCount(sessionId) {
+  await initPromise;
+  const res = await pool.query('SELECT COUNT(*)::int AS count FROM shadow_push_subscriptions WHERE session_id = $1', [sessionId]);
+  return res.rows[0]?.count || 0;
+}
+async function updatePushPreferences(sessionId, preferences) {
+  await initPromise;
+  await pool.query('UPDATE shadow_push_subscriptions SET preferences = $2::jsonb, updated_at = NOW() WHERE session_id = $1', [sessionId, JSON.stringify(preferences)]);
+}
+async function updatePushSeen(sessionId) {
+  await initPromise;
+  await pool.query('UPDATE shadow_push_subscriptions SET last_seen = NOW(), inactivity_stage = 0, updated_at = NOW() WHERE session_id = $1', [sessionId]);
+}
+async function deletePushSubscription(sessionId, endpoint) {
+  await initPromise;
+  await pool.query('DELETE FROM shadow_push_subscriptions WHERE session_id = $1 AND endpoint = $2', [sessionId, endpoint]);
+}
+async function getDueInactivityPushSubscriptions() {
+  await initPromise;
+  const res = await pool.query("SELECT id, session_id, subscription, inactivity_stage FROM shadow_push_subscriptions WHERE COALESCE((preferences->>'funny')::boolean, true) = true AND ((inactivity_stage = 0 AND last_seen <= NOW() - INTERVAL '3 hours') OR (inactivity_stage = 1 AND last_seen <= NOW() - INTERVAL '12 hours') OR (inactivity_stage = 2 AND last_seen <= NOW() - INTERVAL '24 hours')) ORDER BY last_seen ASC LIMIT 100");
+  return res.rows;
+}
+async function markPushInactivityStage(id, stage) {
+  await initPromise;
+  await pool.query('UPDATE shadow_push_subscriptions SET inactivity_stage = $2, updated_at = NOW() WHERE id = $1', [id, stage]);
+}
+
 function replacer(key, value) {
   if (value && value.type === 'Buffer' && Array.isArray(value.data)) {
     return { type: 'Buffer', data: value.data };
@@ -302,6 +355,14 @@ module.exports = {
   saveTenantData,
   saveControlToken,
   getControlToken,
+  savePushSubscription,
+  getPushSubscriptions,
+  getPushSubscriptionCount,
+  updatePushPreferences,
+  updatePushSeen,
+  deletePushSubscription,
+  getDueInactivityPushSubscriptions,
+  markPushInactivityStage,
   cleanupOldSignalKeys: async () => {},
   flushPendingWrites
 };
