@@ -26,7 +26,7 @@ const pino = require("pino");
 const chalk = require("chalk");
 const { Boom } = require("@hapi/boom");
 const { smsg } = require("./library/serialize");
-const { usePostgresAuthState, getAllSavedSessions, deleteSession, promoteAuthState, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken } = require("./library/postgresAuth");
+const { usePostgresAuthState, getAllSavedSessions, deleteSession, promoteAuthState, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken, flushPendingWrites } = require("./library/postgresAuth");
 const tenant = require("./library/tenant");
 const config = () => require("./settings/config");
 
@@ -47,16 +47,36 @@ process.on("exit", code => {
   console.log(`🛑 Node process exiting. Exit code: ${code}`);
 });
 
-process.on("SIGTERM", () => {
-  console.log("⚠️ Received SIGTERM from hosting panel.");
-  // A SIGTERM handler replaces Node's default exit, so exit explicitly
-  setTimeout(() => process.exit(0), 500);
-});
+let shutdownStarted = false;
 
-process.on("SIGINT", () => {
-  console.log("⚠️ Received SIGINT.");
-  setTimeout(() => process.exit(0), 500);
-});
+async function gracefulShutdown(signal) {
+  if (shutdownStarted) return;
+  shutdownStarted = true;
+  console.log(`⚠️ Received ${signal}; safely flushing WhatsApp session data...`);
+
+  const forceExit = setTimeout(() => {
+    console.error("[SHUTDOWN] Grace period expired; forcing process exit.");
+    process.exit(1);
+  }, 25000);
+  forceExit.unref();
+
+  const sockets = [...activeSockets.values()];
+  for (const sock of sockets) sock._manualDisconnect = true;
+  await Promise.allSettled(sockets.map(sock =>
+    typeof sock._flushAuth === "function" ? sock._flushAuth() : Promise.resolve()
+  ));
+  await flushPendingWrites();
+  for (const sock of sockets) {
+    try { sock.end(undefined); } catch {}
+  }
+  await flushPendingWrites();
+  clearTimeout(forceExit);
+  console.log("[SHUTDOWN] Session writes flushed; exiting cleanly.");
+  process.exit(0);
+}
+
+process.on("SIGTERM", () => { gracefulShutdown("SIGTERM").catch(err => { console.error("[SHUTDOWN ERROR]", err); process.exit(1); }); });
+process.on("SIGINT", () => { gracefulShutdown("SIGINT").catch(err => { console.error("[SHUTDOWN ERROR]", err); process.exit(1); }); });
 
 const originalConsoleError = console.error;
 
@@ -148,6 +168,7 @@ fs.mkdirSync(sessionsDir, { recursive: true });
 const activeSockets = new Map();
 const startingSockets = new Set();
 const reconnectTimers = new Map();
+const reconnectAttempts = new Map();
 const pairingSockets = new Map();
 
 const store = new Map();
@@ -328,23 +349,23 @@ function clearReconnectTimer(phoneNumber) {
   }
 }
 
-function scheduleReconnect(phoneNumber, delay = 5000) {
-  if (
-    reconnectTimers.has(phoneNumber) ||
-    startingSockets.has(phoneNumber)
-  ) return;
+function scheduleReconnect(phoneNumber, requestedDelay) {
+  if (reconnectTimers.has(phoneNumber) || startingSockets.has(phoneNumber)) return;
 
+  const attempt = (reconnectAttempts.get(phoneNumber) || 0) + 1;
+  reconnectAttempts.set(phoneNumber, attempt);
+  const backoff = Math.min(5 * 60 * 1000, 5000 * (2 ** Math.min(attempt - 1, 6)));
+  const jitter = Math.floor(Math.random() * 1500);
+  const wait = Number.isFinite(requestedDelay) ? requestedDelay : backoff + jitter;
+
+  console.log(`[RECOVERY] ${phoneNumber} retry ${attempt} scheduled in ${Math.ceil(wait / 1000)}s.`);
   const timer = setTimeout(() => {
     reconnectTimers.delete(phoneNumber);
-
     startBot(phoneNumber).catch(err => {
-      console.error(
-        `[${phoneNumber}] Reconnect error:`,
-        err?.stack || err
-      );
+      console.error(`[${phoneNumber}] Reconnect error:`, err?.stack || err);
+      scheduleReconnect(phoneNumber);
     });
-  }, delay);
-
+  }, wait);
   reconnectTimers.set(phoneNumber, timer);
 }
 
@@ -1263,7 +1284,10 @@ async function startBot(phoneNumber) {
       );
     };
 
-    sock.ev.on("creds.update", saveCreds);
+    sock._flushAuth = saveCreds;
+    sock.ev.on("creds.update", () => {
+      saveCreds().catch(error => console.error(`[AUTH SAVE] ${phoneNumber}:`, error?.message || error));
+    });
 
     activeSockets.set(phoneNumber, sock);
 
@@ -1271,9 +1295,8 @@ async function startBot(phoneNumber) {
       const { connection, lastDisconnect } = update;
 
       if (connection === "open") {
-        console.log(
-          chalk.green(`✅ [${phoneNumber}] Bot Connected!`)
-        );
+        reconnectAttempts.delete(phoneNumber);
+        console.log(chalk.green(`✅ [${phoneNumber}] Bot Connected!`));
       }
 
       if (connection !== "close" || sock._closedHandled) {
@@ -1349,10 +1372,8 @@ async function startBot(phoneNumber) {
     attachHandlers(sock, phoneNumber);
 
   } catch (error) {
-    console.error(
-      chalk.red(`❌ Failed to start ${phoneNumber}:`),
-      error?.stack || error
-    );
+    console.error(chalk.red(`❌ Failed to start ${phoneNumber}:`), error?.stack || error);
+    if (!shutdownStarted && !activeSockets.has(phoneNumber)) scheduleReconnect(phoneNumber);
   } finally {
     startingSockets.delete(phoneNumber);
   }
