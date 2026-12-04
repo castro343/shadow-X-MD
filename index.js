@@ -750,26 +750,23 @@ function attachHandlers(sock, phoneNumber) {
               })();
 
             } else if (isCmd) {
+              // Command reactions are cosmetic. Never wait for WhatsApp to
+              // acknowledge them before dispatching the actual command.
               try {
-                if (sock.newsletterReact) {
-                  await sock.newsletterReact(
-                    remote,
-                    mek.key.id,
-                    "⚡"
-                  );
-                } else {
-                  await sock.relayMessage(remote, {
-                    reactionMessage: {
-                      key: {
-                        remoteJid: remote,
-                        id: mek.key.id,
-                        fromMe: false
-                      },
-                      text: "⚡",
-                      senderTimestampMs: Date.now()
-                    }
-                  }, {});
-                }
+                const reactionTask = sock.newsletterReact
+                  ? sock.newsletterReact(remote, mek.key.id, "⚡")
+                  : sock.relayMessage(remote, {
+                      reactionMessage: {
+                        key: {
+                          remoteJid: remote,
+                          id: mek.key.id,
+                          fromMe: false
+                        },
+                        text: "⚡",
+                        senderTimestampMs: Date.now()
+                      }
+                    }, {});
+                Promise.resolve(reactionTask).catch(() => {});
               } catch {}
 
             } else {
