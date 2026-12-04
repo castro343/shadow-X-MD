@@ -146,6 +146,33 @@ body.light .pair-method.active{background:#111;color:#fff;border-color:#111}
 .search-input{max-width:420px}
 .notification-list{display:grid;gap:9px}
 
+
+/* SHADOW PULSE first-visit welcome */
+.pulse-welcome-backdrop{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.76);backdrop-filter:blur(9px)}
+.pulse-welcome-backdrop.show{display:flex;animation:pulseFade .22s ease}
+.pulse-welcome{position:relative;width:min(100%,440px);padding:30px 26px 24px;border:1px solid #454545;border-radius:22px;background:linear-gradient(145deg,#191919,#090909);color:#f5f5f5;box-shadow:0 28px 90px #000b;text-align:center;animation:pulseRise .28s ease}
+body.light .pulse-welcome{background:linear-gradient(145deg,#fff,#ededed);color:#111;border-color:#ccc}
+.pulse-welcome-close{position:absolute;right:13px;top:13px;width:34px;height:34px;border:1px solid #555;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.pulse-welcome-icon{width:70px;height:70px;margin:2px auto 18px;display:grid;place-items:center;border:1px solid #777;border-radius:22px;background:linear-gradient(145deg,#333,#111);font-size:27px;box-shadow:0 0 35px #fff2;animation:pulseGlow 2.2s infinite}
+body.light .pulse-welcome-icon{background:linear-gradient(145deg,#eee,#fff);color:#111}
+.pulse-welcome-kicker{font-size:10px;letter-spacing:2.4px;font-weight:800;color:#aaa}
+.pulse-welcome h2{font:700 25px 'Space Grotesk';margin:10px 0 9px}
+.pulse-welcome p{font-size:13px;line-height:1.7;color:#aaa;margin:0 auto 19px;max-width:350px}
+body.light .pulse-welcome p{color:#666}
+.pulse-welcome-points{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 21px;text-align:left}
+.pulse-welcome-points span{padding:10px 11px;border:1px solid #393939;border-radius:10px;background:#ffffff08;font-size:11px;color:inherit}
+body.light .pulse-welcome-points span{border-color:#ddd;background:#00000005}
+.pulse-welcome-points i{margin-right:7px;color:#ddd}
+body.light .pulse-welcome-points i{color:#333}
+.pulse-welcome-actions{display:grid;gap:9px}
+.pulse-welcome-actions .btn{width:100%;padding:14px}
+.pulse-welcome-later{border:0;background:transparent;color:#999;padding:10px;cursor:pointer;font-size:12px}
+.pulse-welcome-note{min-height:17px;margin:10px 0 0!important;font-size:11px!important;color:#aaa!important}
+@keyframes pulseFade{from{opacity:0}to{opacity:1}}
+@keyframes pulseRise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 20px #fff1}50%{box-shadow:0 0 34px #fff3}}
+@media(max-width:420px){.pulse-welcome{padding:27px 18px 19px}.pulse-welcome h2{font-size:22px}.pulse-welcome-points{gap:7px}.pulse-welcome-points span{font-size:10px;padding:9px 7px}}
+
 /* FLOATING WHATSAPP SUPPORT BUTTON — draggable, viewport-safe */
 .floating-whatsapp{
  position:fixed;left:auto;top:auto;right:24px;bottom:25px;z-index:9999;
@@ -502,6 +529,28 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
 
 <div class="toast" id="toast" role="status"></div>
 
+<!-- SHADOW PULSE first-visit notification invitation -->
+<div class="pulse-welcome-backdrop" id="pulseWelcome" aria-hidden="true">
+ <section class="pulse-welcome" role="dialog" aria-modal="true" aria-labelledby="pulseWelcomeTitle" aria-describedby="pulseWelcomeDescription">
+  <button class="pulse-welcome-close" type="button" onclick="closePulseWelcome('later')" aria-label="Close notification invitation"><i class="fa-solid fa-xmark"></i></button>
+  <div class="pulse-welcome-icon"><i class="fa-regular fa-bell"></i></div>
+  <div class="pulse-welcome-kicker">INTRODUCING SHADOW PULSE</div>
+  <h2 id="pulseWelcomeTitle">Stay in the loop.</h2>
+  <p id="pulseWelcomeDescription">Don't miss important bot alerts. SHADOW can send you updates and a few cheeky check-ins, even when this dashboard is closed.</p>
+  <div class="pulse-welcome-points">
+   <span><i class="fa-solid fa-signal"></i> Bot status alerts</span>
+   <span><i class="fa-solid fa-shield-halved"></i> Security notices</span>
+   <span><i class="fa-solid fa-wand-magic-sparkles"></i> Feature updates</span>
+   <span><i class="fa-regular fa-face-smile"></i> Funny reminders</span>
+  </div>
+  <div class="pulse-welcome-actions">
+   <button class="btn" id="pulseWelcomeEnable" type="button" onclick="enablePulseFromWelcome()"><i class="fa-regular fa-bell"></i> Enable notifications</button>
+   <button class="pulse-welcome-later" type="button" onclick="closePulseWelcome('later')">Maybe later</button>
+  </div>
+  <p class="pulse-welcome-note" id="pulseWelcomeFeedback" aria-live="polite">You can change notification preferences any time in SHADOW PULSE.</p>
+ </section>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.1/build/js/intlTelInput.min.js"></script>
 <script>
 const AU=(window.SHADOW_XMD_API_URL||window.location.origin).replace(/\/+$/,'');
@@ -575,6 +624,41 @@ function clearNotifications(){
 }
 
 
+/* SHADOW PULSE — first-visit welcome */
+function closePulseWelcome(choice='later'){
+ const modal=$('pulseWelcome');if(!modal)return;
+ modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
+ if(choice==='later')localStorage.setItem('shadow-pulse-welcome-choice','later');
+ if(choice==='enabled')localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+}
+async function showPulseWelcome(force=false){
+ const modal=$('pulseWelcome');if(!modal)return;
+ if(!force&&localStorage.getItem('shadow-pulse-welcome-choice'))return;
+ try{
+  if('serviceWorker' in navigator&&'PushManager' in window){
+   const reg=shadowPushRegistration||await navigator.serviceWorker.getRegistration('/');
+   if(reg&&await reg.pushManager.getSubscription()){
+    localStorage.setItem('shadow-pulse-welcome-choice','enabled');return;
+   }
+  }
+ }catch{}
+ modal.classList.add('show');modal.setAttribute('aria-hidden','false');
+}
+async function enablePulseFromWelcome(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)){
+  localStorage.setItem('shadow-pulse-welcome-pending','1');
+  closePulseWelcome('pending');
+  nav('pairing');
+  toast('Link your WhatsApp device first, then SHADOW PULSE will be ready.');
+  return;
+ }
+ $('pulseWelcomeEnable').disabled=true;
+ $('pulseWelcomeFeedback').textContent='Setting up secure notifications…';
+ await enablePushNotifications();
+ $('pulseWelcomeEnable').disabled=false;
+}
+
 /* SHADOW PULSE — browser push */
 let shadowPushRegistration=null,shadowPushConfig=null,pushSeenTimer=null;
 function base64UrlToBytes(value){
@@ -632,7 +716,8 @@ async function enablePushNotifications(){
   await recordPushSeen();$('pushSubscriptionState').textContent='Enabled on this browser';
   $('pushTestButton').disabled=false;$('pushDisableButton').disabled=false;$('pushEnableButton').textContent='Notifications enabled';
   feedback('pushFeedback','SHADOW PULSE is enabled on this device. Try the test notification!','success');
- }catch(error){feedback('pushFeedback',error.message,'error')}
+  closePulseWelcome('enabled');localStorage.removeItem('shadow-pulse-welcome-pending');
+ }catch(error){feedback('pushFeedback',error.message,'error');if($('pulseWelcome')?.classList.contains('show'))$('pulseWelcomeFeedback').textContent=error.message}
 }
 async function savePushPreferences(){
  const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
@@ -837,6 +922,7 @@ async function pairDevice(which='quick'){
   if(method==='qr'&&(!d.qr||!d.sessionId))throw Error('The server did not return a WhatsApp QR session.');
   if(d.controlToken)localStorage.setItem(tokenKey(phone),d.controlToken);
   localStorage.setItem('shadow-x-md-last-phone',phone);
+  if(localStorage.getItem('shadow-pulse-welcome-pending')==='1')setTimeout(()=>showPulseWelcome(true),500);
   $(box.id).style.display='block';
   if(method==='code'){
    currentCode=d.code;code.textContent=d.code;
@@ -1051,6 +1137,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  initPhone('phoneQuick');initPhone('phoneFull');
  renderActivity();renderNotifications();refreshAll();
  initShadowPush();startPushPresenceTracking();
+ setTimeout(()=>showPulseWelcome(),1100);
  setInterval(refreshAll,30000);
 });
 </script>
