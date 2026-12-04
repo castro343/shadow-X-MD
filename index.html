@@ -293,6 +293,39 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
 @media(max-width:600px){.shadow-ai-launch{padding:16px}.shadow-ai-launch-main{align-items:flex-start}.shadow-ai-workspace{height:calc(100dvh - 205px);min-height:430px;border-radius:15px}.shadow-ai-chat-top{padding:13px 14px;align-items:flex-start}.shadow-ai-chat-actions{gap:7px;flex-direction:column;align-items:flex-end}.shadow-ai-clear{padding:8px 10px}.shadow-ai-workspace .shadow-ai-modes,.shadow-ai-workspace .shadow-ai-messages,.shadow-ai-workspace .shadow-ai-prompts{padding-left:13px;padding-right:13px}.shadow-ai-workspace .shadow-ai-compose{padding:11px 13px}.shadow-ai-workspace .shadow-ai-foot{padding:0 13px 11px}.shadow-ai-workspace .shadow-ai-message{max-width:96%}}
 
 
+/* SHADOW AI rainbow energy button */
+.shadow-ai-launch-btn{
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+ color:#fff!important;
+ background:linear-gradient(105deg,#ff3158 0%,#ff9d32 16%,#ffe34d 31%,#45df83 47%,#35b9ff 63%,#8b63ff 79%,#ed54c7 92%,#ff3158 100%)!important;
+ background-size:300% 100%!important;
+ border:1px solid rgba(255,255,255,.32)!important;
+ box-shadow:0 0 12px rgba(255,70,130,.22),0 0 24px rgba(70,170,255,.18),0 8px 24px rgba(0,0,0,.22);
+ animation:shadowAiRainbowFlow 5s linear infinite,shadowAiRainbowGlow 3s ease-in-out infinite;
+}
+.shadow-ai-launch-btn:hover{
+ color:#fff!important;
+ background-size:300% 100%!important;
+ animation-duration:2.8s,1.8s;
+ transform:translateY(-1px);
+}
+.shadow-ai-launch-btn:active{transform:translateY(0) scale(.985)}
+@keyframes shadowAiRainbowFlow{
+ from{background-position:0% 50%}
+ to{background-position:300% 50%}
+}
+@keyframes shadowAiRainbowGlow{
+ 0%,100%{box-shadow:0 0 10px rgba(255,70,130,.2),0 0 20px rgba(70,170,255,.16),0 8px 24px rgba(0,0,0,.22)}
+ 50%{box-shadow:0 0 17px rgba(255,70,130,.38),0 0 30px rgba(70,170,255,.3),0 8px 26px rgba(0,0,0,.24)}
+}
+@media(prefers-reduced-motion:reduce){
+ .shadow-ai-launch-btn{animation:none!important;background-position:50% 50%!important}
+ .shadow-ai-launch-btn:hover{transform:none}
+}
+
+
 </style>
 </head>
 
