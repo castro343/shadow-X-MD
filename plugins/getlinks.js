@@ -50,7 +50,6 @@ const remember = (set, value, max = 500) => {
 const panel = cfg => `🔗 *SHADOW GETLINKS*
 
 • Status: ${cfg.enabled ? 'ON ✅' : 'OFF ❌'}
-• Group chats notified: ${cfg.notifiedGroups.length}
 
 *Commands*
 .getlinks on
