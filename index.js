@@ -22,14 +22,73 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const QRCode = require("qrcode");
+const webpush = require("web-push");
 const express = require("express");
 const pino = require("pino");
 const chalk = require("chalk");
 const { Boom } = require("@hapi/boom");
 const { smsg } = require("./library/serialize");
-const { usePostgresAuthState, getAllSavedSessions, deleteSession, promoteAuthState, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken, flushPendingWrites } = require("./library/postgresAuth");
+const { usePostgresAuthState, getAllSavedSessions, deleteSession, promoteAuthState, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken, flushPendingWrites, savePushSubscription, getPushSubscriptions, getPushSubscriptionCount, updatePushPreferences, updatePushSeen, deletePushSubscription, getDueInactivityPushSubscriptions, markPushInactivityStage } = require("./library/postgresAuth");
 const tenant = require("./library/tenant");
 const config = () => require("./settings/config");
+
+const PUSH_PUBLIC_KEY = process.env.WEB_PUSH_PUBLIC_KEY || "";
+const PUSH_PRIVATE_KEY = process.env.WEB_PUSH_PRIVATE_KEY || "";
+let pushConfigured = false;
+if (PUSH_PUBLIC_KEY && PUSH_PRIVATE_KEY) {
+  try {
+    webpush.setVapidDetails(process.env.WEB_PUSH_SUBJECT || "https://shadow-x-md-b6ya.onrender.com", PUSH_PUBLIC_KEY, PUSH_PRIVATE_KEY);
+    pushConfigured = true;
+    console.log("[SHADOW PULSE] Web Push configured.");
+  } catch (error) { console.error("[SHADOW PULSE] Invalid VAPID configuration:", error.message); }
+} else {
+  console.warn("[SHADOW PULSE] Push disabled until WEB_PUSH_PUBLIC_KEY and WEB_PUSH_PRIVATE_KEY are configured.");
+}
+const DEFAULT_PUSH_PREFERENCES = { funny: true, botStatus: true, updates: true, security: true };
+const INACTIVITY_MESSAGES = {
+  1: { title: "SHADOW misses you 👀", body: "Don't you miss me, buddy? It's been a few hours." },
+  2: { title: "Bro, where did you go? 😂", body: "I'm still here, keeping the lights on. Come say hi." },
+  3: { title: "Look who we haven't seen! 👑", body: "Your SHADOW dashboard is waiting for your grand return." }
+};
+async function sendPushToSession(sessionId, payload, category) {
+  if (!pushConfigured) return;
+  const subscriptions = await getPushSubscriptions(sessionId);
+  await Promise.allSettled(subscriptions.map(async row => {
+    if (row.preferences && row.preferences[category || "updates"] === false) return;
+    try {
+      await webpush.sendNotification(row.subscription, JSON.stringify({
+        title: payload.title || "SHADOW X MD",
+        body: payload.body || "There's an update waiting for you.",
+        url: payload.url || "/",
+        tag: payload.tag || "shadow-pulse"
+      }), { TTL: 86400, urgency: "normal" });
+    } catch (error) {
+      if (error.statusCode === 404 || error.statusCode === 410) await deletePushSubscription(sessionId, row.subscription.endpoint).catch(() => {});
+      else console.warn("[SHADOW PULSE] Delivery failed:", error.statusCode || error.message);
+    }
+  }));
+}
+async function runInactivityPushSweep() {
+  if (!pushConfigured) return;
+  try {
+    const due = await getDueInactivityPushSubscriptions();
+    for (const row of due) {
+      const stage = Number(row.inactivity_stage || 0) + 1;
+      const message = INACTIVITY_MESSAGES[stage];
+      if (!message) continue;
+      try {
+        await webpush.sendNotification(row.subscription, JSON.stringify({
+          title: message.title, body: message.body, url: "/", tag: "shadow-pulse-inactivity-" + stage
+        }), { TTL: 86400, urgency: "low" });
+        await markPushInactivityStage(row.id, stage);
+      } catch (error) {
+        if (error.statusCode === 404 || error.statusCode === 410) await deletePushSubscription(row.session_id, row.subscription.endpoint).catch(() => {});
+        else console.warn("[SHADOW PULSE] Inactivity delivery failed:", error.statusCode || error.message);
+      }
+    }
+  } catch (error) { console.error("[SHADOW PULSE] Inactivity sweep failed:", error.message); }
+}
+
 
 // ======================================================
 // PROCESS DIAGNOSTICS
@@ -151,6 +210,11 @@ app.get("/intro.mp4", (req, res) => {
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 
 // Serve only the dashboard assets explicitly (do not expose the project root).
+app.get("/sw.js", (req, res) => {
+  res.set("Service-Worker-Allowed", "/");
+  res.set("Cache-Control", "no-cache");
+  res.sendFile(path.join(__dirname, "sw.js"));
+});
 for (const asset of ["glass.css", "glass.js", "shadow-3d.css", "shadow-3d.js"]) {
   app.get("/" + asset, (req, res) => {
     res.sendFile(path.join(__dirname, asset), err => {
@@ -1303,6 +1367,7 @@ async function startBot(phoneNumber) {
       if (connection === "open") {
         reconnectAttempts.delete(phoneNumber);
         console.log(chalk.green(`✅ [${phoneNumber}] Bot Connected!`));
+        sendPushToSession(phoneNumber, { title: "SHADOW is back online ⚡", body: "Your WhatsApp bot has connected successfully.", url: "/", tag: "shadow-bot-connected" }, "botStatus").catch(() => {});
       }
 
       if (connection !== "close" || sock._closedHandled) {
@@ -1352,6 +1417,11 @@ async function startBot(phoneNumber) {
           `⚠️ [${phoneNumber}] Connection closed. Status: ${code || "unknown"}`
         )
       );
+      sendPushToSession(phoneNumber, {
+        title: "SHADOW connection changed",
+        body: code === 401 ? "WhatsApp logged this linked device out. Open SHADOW to review pairing." : "Your bot disconnected and SHADOW is checking recovery.",
+        url: "/", tag: "shadow-bot-disconnected"
+      }, "botStatus").catch(() => {});
 
       try {
         sock.ev.removeAllListeners();
@@ -1995,6 +2065,64 @@ app.get("/api/pair/qr", (req, res) => {
   });
 });
 
+
+app.get("/api/push/config", (req, res) => {
+  res.json({ enabled: pushConfigured, publicKey: pushConfigured ? PUSH_PUBLIC_KEY : null });
+});
+app.get("/api/push/settings", async (req, res) => {
+  const phone = req.query.phoneNumber;
+  if (!validPhone(phone)) return res.status(400).json({ error: "Invalid number format." });
+  if (!authorized(req, phone)) return res.status(403).json({ error: "Unauthorized." });
+  try {
+    const subscriptions = await getPushSubscriptions(phone);
+    res.json({ enabled: pushConfigured, subscribed: subscriptions.length > 0, subscriptionCount: subscriptions.length, preferences: subscriptions[0]?.preferences || DEFAULT_PUSH_PREFERENCES });
+  } catch (error) { res.status(500).json({ error: "Could not load push notification settings." }); }
+});
+app.post("/api/push/subscribe", async (req, res) => {
+  const { phoneNumber, subscription, preferences } = req.body || {};
+  if (!validPhone(phoneNumber) || !subscription || typeof subscription !== "object" || typeof subscription.endpoint !== "string" || !subscription.endpoint.startsWith("https://") || !subscription.keys || typeof subscription.keys.p256dh !== "string" || typeof subscription.keys.auth !== "string") return res.status(400).json({ error: "A valid browser push subscription is required." });
+  if (!authorized(req, phoneNumber)) return res.status(403).json({ error: "Unauthorized." });
+  if (!pushConfigured) return res.status(503).json({ error: "Push notifications are not configured on the server yet." });
+  const clean = { ...DEFAULT_PUSH_PREFERENCES };
+  if (preferences && typeof preferences === "object") for (const key of Object.keys(clean)) if (typeof preferences[key] === "boolean") clean[key] = preferences[key];
+  try { await savePushSubscription(phoneNumber, subscription, clean); res.json({ success: true, subscribed: true }); }
+  catch (error) { console.error("[SHADOW PULSE] Subscription save failed:", error.message); res.status(500).json({ error: "Could not save this notification subscription." }); }
+});
+app.post("/api/push/preferences", async (req, res) => {
+  const { phoneNumber, preferences } = req.body || {};
+  if (!validPhone(phoneNumber) || !preferences || typeof preferences !== "object" || Array.isArray(preferences)) return res.status(400).json({ error: "Invalid notification preferences." });
+  if (!authorized(req, phoneNumber)) return res.status(403).json({ error: "Unauthorized." });
+  const clean = { ...DEFAULT_PUSH_PREFERENCES };
+  for (const key of Object.keys(clean)) if (typeof preferences[key] === "boolean") clean[key] = preferences[key];
+  try { await updatePushPreferences(phoneNumber, clean); res.json({ success: true, preferences: clean }); }
+  catch (error) { res.status(500).json({ error: "Could not save notification preferences." }); }
+});
+app.post("/api/push/seen", async (req, res) => {
+  const { phoneNumber } = req.body || {};
+  if (!validPhone(phoneNumber)) return res.status(400).json({ error: "Invalid number format." });
+  if (!authorized(req, phoneNumber)) return res.status(403).json({ error: "Unauthorized." });
+  try { await updatePushSeen(phoneNumber); res.json({ success: true }); }
+  catch (error) { res.status(500).json({ error: "Could not update activity." }); }
+});
+app.post("/api/push/unsubscribe", async (req, res) => {
+  const { phoneNumber, endpoint } = req.body || {};
+  if (!validPhone(phoneNumber) || typeof endpoint !== "string") return res.status(400).json({ error: "Invalid unsubscribe request." });
+  if (!authorized(req, phoneNumber)) return res.status(403).json({ error: "Unauthorized." });
+  try { await deletePushSubscription(phoneNumber, endpoint); res.json({ success: true, subscribed: false }); }
+  catch (error) { res.status(500).json({ error: "Could not disable push notifications." }); }
+});
+app.post("/api/push/test", async (req, res) => {
+  const { phoneNumber } = req.body || {};
+  if (!validPhone(phoneNumber)) return res.status(400).json({ error: "Invalid number format." });
+  if (!authorized(req, phoneNumber)) return res.status(403).json({ error: "Unauthorized." });
+  if (!pushConfigured) return res.status(503).json({ error: "Push notifications are not configured on the server yet." });
+  try {
+    const subscriptions = await getPushSubscriptions(phoneNumber);
+    if (!subscriptions.length) return res.status(404).json({ error: "Enable push notifications on this browser first." });
+    await sendPushToSession(phoneNumber, { title: "SHADOW PULSE test ⚡", body: "It works! SHADOW can reach you while the dashboard is closed.", url: "/", tag: "shadow-pulse-test" }, "updates");
+    res.json({ success: true });
+  } catch (error) { res.status(500).json({ error: "Could not send a test notification." }); }
+});
 // ======================================================
 // DASHBOARD DISCONNECT
 // ======================================================
@@ -2225,6 +2353,10 @@ app.post("/api/settings", async (req, res) => {
       } catch (err) {
         console.log("❌ Error loading PostgreSQL sessions:", err.message);
       }
+
+      // SHADOW PULSE reads persisted activity so reminders survive process restarts.
+      setTimeout(() => runInactivityPushSweep(), 15000).unref?.();
+      setInterval(() => runInactivityPushSweep(), 15 * 60 * 1000);
 
       // INTERNAL HEALTH CHECK
 
