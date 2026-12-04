@@ -135,47 +135,23 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .search-input{max-width:420px}
 .notification-list{display:grid;gap:9px}
 
-/* FLOATING WHATSAPP SUPPORT BUTTON */
+/* FLOATING WHATSAPP SUPPORT BUTTON — draggable, viewport-safe */
 .floating-whatsapp{
- position:fixed;
- right:24px;
- bottom:25px;
- z-index:9999;
- display:flex;
- align-items:center;
- gap:11px;
- padding:13px 19px;
- border-radius:50px;
- background:#25D366;
- color:white;
- text-decoration:none;
- font-weight:700;
- box-shadow:0 8px 28px #25D36655;
- transition:.25s ease;
+ position:fixed;left:auto;top:auto;right:24px;bottom:25px;z-index:9999;
+ display:flex;align-items:center;gap:11px;padding:13px 19px;border-radius:50px;
+ background:#25D366;color:#fff;text-decoration:none;font-weight:700;
+ box-shadow:0 8px 28px rgba(37,211,102,.38);transition:box-shadow .2s ease,background .2s ease;
+ cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
 }
-.floating-whatsapp svg{
- width:27px;
- height:27px;
- flex-shrink:0;
-}
-.floating-whatsapp:hover{
- transform:translateY(-5px);
- background:#128C7E;
- box-shadow:0 12px 35px #25D36677;
-}
+.floating-whatsapp:active{cursor:grabbing}
+.floating-whatsapp svg{width:27px;height:27px;flex-shrink:0}
+.floating-whatsapp:hover{background:#1fbd5b;box-shadow:0 12px 35px rgba(37,211,102,.48)}
+.floating-whatsapp.dragging{transition:none;opacity:.96}
 @media(max-width:600px){
- .floating-whatsapp{
-  right:17px;
-  bottom:18px;
-  width:56px;
-  height:56px;
-  padding:0;
-  justify-content:center;
- }
+ .floating-whatsapp{right:17px;bottom:18px;width:56px;height:56px;padding:0;justify-content:center}
  .floating-whatsapp span{display:none}
  .floating-whatsapp svg{width:31px;height:31px}
 }
-
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.feature-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){
  .app{display:block}.sidebar{position:fixed;left:-270px;width:250px;transition:left .25s;box-shadow:var(--shadow)}
@@ -213,10 +189,8 @@ body.light .btn{background:linear-gradient(110deg,#111,#555);color:#fff}
 .support-heading i,.social-link i{color:var(--text)}
 .social-link:hover{border-color:#888;background:rgba(150,150,150,.1)}
 .social-link:hover{transform:translateY(-2px)}
-.floating-whatsapp{background:#dedede;color:#111;box-shadow:0 8px 28px rgba(255,255,255,.14)}
-.floating-whatsapp:hover{background:#fff;color:#000;box-shadow:0 12px 35px rgba(255,255,255,.2)}
-body.light .floating-whatsapp{background:#171717;color:#fff}
-body.light .floating-whatsapp:hover{background:#444;color:#fff}
+.floating-whatsapp{background:#25D366!important;color:#fff!important;box-shadow:0 8px 28px rgba(37,211,102,.38)}
+.floating-whatsapp:hover{background:#1fbd5b!important;color:#fff!important;box-shadow:0 12px 35px rgba(37,211,102,.48)}
 .pair-code{border-color:#777}
 button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--accent)}
 .health-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
@@ -820,11 +794,69 @@ async function togglePlugin(name,enabled){
  }
 }
 
+/* DRAGGABLE WHATSAPP SUPPORT BUTTON */
+function initDraggableWhatsApp(){
+ const el=document.querySelector('.floating-whatsapp');
+ if(!el)return;
+ const key='shadow-x-md-whatsapp-position';
+ let moved=false,dragging=false,startX=0,startY=0,originX=0,originY=0;
+ const clamp=(v,min,max)=>Math.min(Math.max(v,min),max);
+ function restore(){
+  try{
+   const p=JSON.parse(localStorage.getItem(key)||'null');
+   if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+    const x=clamp(p.x,8,Math.max(8,innerWidth-el.offsetWidth-8));
+    const y=clamp(p.y,8,Math.max(8,innerHeight-el.offsetHeight-8));
+    el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';
+   }
+  }catch{}
+ }
+ function onDown(e){
+  if(e.button!==undefined&&e.button!==0)return;
+  const r=el.getBoundingClientRect();
+  dragging=true;moved=false;startX=e.clientX;startY=e.clientY;originX=r.left;originY=r.top;
+  el.classList.add('dragging');
+  try{el.setPointerCapture(e.pointerId)}catch{}
+ }
+ function onMove(e){
+  if(!dragging)return;
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+  if(!moved)return;
+  const x=clamp(originX+dx,8,Math.max(8,innerWidth-el.offsetWidth-8));
+  const y=clamp(originY+dy,8,Math.max(8,innerHeight-el.offsetHeight-8));
+  el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';
+ }
+ function onUp(){
+  if(!dragging)return;
+  dragging=false;el.classList.remove('dragging');
+  if(moved){
+   const r=el.getBoundingClientRect();
+   try{localStorage.setItem(key,JSON.stringify({x:r.left,y:r.top}))}catch{}
+  }
+ }
+ el.addEventListener('pointerdown',onDown);
+ el.addEventListener('pointermove',onMove);
+ el.addEventListener('pointerup',onUp);
+ el.addEventListener('pointercancel',onUp);
+ el.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
+ addEventListener('resize',()=>{
+  if(!el.style.left)return;
+  const r=el.getBoundingClientRect();
+  const x=clamp(r.left,8,Math.max(8,innerWidth-el.offsetWidth-8));
+  const y=clamp(r.top,8,Math.max(8,innerHeight-el.offsetHeight-8));
+  el.style.left=x+'px';el.style.top=y+'px';
+  try{localStorage.setItem(key,JSON.stringify({x,y}))}catch{}
+ });
+ restore();
+}
+
 /* STARTUP */
 document.addEventListener('DOMContentLoaded',()=>{
  const y=new Date().getFullYear();
  $('year').textContent=y;$('yearFooter').textContent=y;
  applyTheme(localStorage.getItem('shadow-x-md-theme')||'dark');
+ initDraggableWhatsApp();
  initPhone('phoneQuick');initPhone('phoneFull');
  renderActivity();renderNotifications();refreshAll();
  setInterval(refreshAll,30000);
