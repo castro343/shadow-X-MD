@@ -32,7 +32,8 @@
     "socket.io": "^4.7.5",
     "uuid": "^9.0.1",
     "yt-search": "^2.10.4",
-    "adm-zip": "^0.6.1"
+    "adm-zip": "^0.6.1",
+    "web-push": "^3.6.7"
   },
   "engines": {
     "node": "24.x"
