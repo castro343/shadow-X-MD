@@ -1373,7 +1373,10 @@ async function startBot(phoneNumber) {
 
   } catch (error) {
     console.error(chalk.red(`❌ Failed to start ${phoneNumber}:`), error?.stack || error);
-    if (!shutdownStarted && !activeSockets.has(phoneNumber)) scheduleReconnect(phoneNumber);
+    if (!shutdownStarted && !activeSockets.has(phoneNumber)) {
+      // startBot still owns the startingSockets lock until finally runs.
+      setTimeout(() => scheduleReconnect(phoneNumber), 1000);
+    }
   } finally {
     startingSockets.delete(phoneNumber);
   }
