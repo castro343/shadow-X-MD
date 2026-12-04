@@ -625,20 +625,49 @@ function clearNotifications(){
 
 
 /* SHADOW PULSE — first-visit welcome */
+async function savePulseWelcomeChoice(choice,phone=localStorage.getItem('shadow-x-md-last-phone')||''){
+ if(!phone||!tokenFor(phone)||!['later','enabled'].includes(choice))return false;
+ try{
+  await api('/api/push/welcome',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,choice})});
+  return true;
+ }catch(error){console.warn('[SHADOW PULSE] Could not sync welcome choice:',error.message);return false}
+}
+async function syncPulseWelcomeChoice(phone=localStorage.getItem('shadow-x-md-last-phone')||''){
+ if(!phone||!tokenFor(phone))return null;
+ const localChoice=localStorage.getItem('shadow-pulse-welcome-choice');
+ if(localChoice==='later')await savePulseWelcomeChoice('later',phone);
+ try{
+  const state=await api('/api/push/welcome?phoneNumber='+encodeURIComponent(phone),{headers:{'Authorization':'Bearer '+tokenFor(phone)}});
+  if(state.choice)localStorage.setItem('shadow-pulse-welcome-choice',state.choice);
+  return state.choice||null;
+ }catch(error){console.warn('[SHADOW PULSE] Could not sync account welcome state:',error.message);return null}
+}
 function closePulseWelcome(choice='later'){
  const modal=$('pulseWelcome');if(!modal)return;
  modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
- if(choice==='later')localStorage.setItem('shadow-pulse-welcome-choice','later');
- if(choice==='enabled')localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+ if(choice==='later'){
+  localStorage.setItem('shadow-pulse-welcome-choice','later');
+  savePulseWelcomeChoice('later');
+ }
+ if(choice==='enabled'){
+  localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+  savePulseWelcomeChoice('enabled');
+ }
 }
 async function showPulseWelcome(force=false){
  const modal=$('pulseWelcome');if(!modal)return;
- if(!force&&localStorage.getItem('shadow-pulse-welcome-choice'))return;
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(phone&&tokenFor(phone)){
+  const accountChoice=await syncPulseWelcomeChoice(phone);
+  if(accountChoice)return;
+ }else if(!force&&localStorage.getItem('shadow-pulse-welcome-choice'))return;
  try{
   if('serviceWorker' in navigator&&'PushManager' in window){
    const reg=shadowPushRegistration||await navigator.serviceWorker.getRegistration('/');
    if(reg&&await reg.pushManager.getSubscription()){
-    localStorage.setItem('shadow-pulse-welcome-choice','enabled');return;
+    localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+    if(phone&&tokenFor(phone))await savePulseWelcomeChoice('enabled',phone);
+    return;
    }
   }
  }catch{}
@@ -716,6 +745,8 @@ async function enablePushNotifications(){
   await recordPushSeen();$('pushSubscriptionState').textContent='Enabled on this browser';
   $('pushTestButton').disabled=false;$('pushDisableButton').disabled=false;$('pushEnableButton').textContent='Notifications enabled';
   feedback('pushFeedback','SHADOW PULSE is enabled on this device. Try the test notification!','success');
+  localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+  await savePulseWelcomeChoice('enabled',phone);
   closePulseWelcome('enabled');localStorage.removeItem('shadow-pulse-welcome-pending');
  }catch(error){feedback('pushFeedback',error.message,'error');if($('pulseWelcome')?.classList.contains('show'))$('pulseWelcomeFeedback').textContent=error.message}
 }
@@ -922,7 +953,8 @@ async function pairDevice(which='quick'){
   if(method==='qr'&&(!d.qr||!d.sessionId))throw Error('The server did not return a WhatsApp QR session.');
   if(d.controlToken)localStorage.setItem(tokenKey(phone),d.controlToken);
   localStorage.setItem('shadow-x-md-last-phone',phone);
-  if(localStorage.getItem('shadow-pulse-welcome-pending')==='1')setTimeout(()=>showPulseWelcome(true),500);
+  const savedWelcomeChoice=await syncPulseWelcomeChoice(phone);
+  if(localStorage.getItem('shadow-pulse-welcome-pending')==='1'&&!savedWelcomeChoice)setTimeout(()=>showPulseWelcome(true),500);
   $(box.id).style.display='block';
   if(method==='code'){
    currentCode=d.code;code.textContent=d.code;

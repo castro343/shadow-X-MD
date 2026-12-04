@@ -28,7 +28,7 @@ const pino = require("pino");
 const chalk = require("chalk");
 const { Boom } = require("@hapi/boom");
 const { smsg } = require("./library/serialize");
-const { usePostgresAuthState, getAllSavedSessions, deleteSession, promoteAuthState, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken, flushPendingWrites, savePushSubscription, getPushSubscriptions, getPushSubscriptionCount, updatePushPreferences, updatePushSeen, deletePushSubscription, getDueInactivityPushSubscriptions, markPushInactivityStage } = require("./library/postgresAuth");
+const { usePostgresAuthState, getAllSavedSessions, deleteSession, promoteAuthState, getSessionSettings, saveSessionSettings, saveControlToken, getControlToken, flushPendingWrites, savePushSubscription, getPushSubscriptions, getPushSubscriptionCount, updatePushPreferences, updatePushSeen, deletePushSubscription, getDueInactivityPushSubscriptions, markPushInactivityStage, getPulseWelcomeChoice, setPulseWelcomeChoice } = require("./library/postgresAuth");
 const tenant = require("./library/tenant");
 const config = () => require("./settings/config");
 
@@ -2093,6 +2093,36 @@ app.get("/api/pair/qr", (req, res) => {
 app.get("/api/push/config", (req, res) => {
   res.json({ enabled: pushConfigured, publicKey: pushConfigured ? PUSH_PUBLIC_KEY : null });
 });
+app.get("/api/push/welcome", async (req, res) => {
+  const phone = req.query.phoneNumber;
+  if (!validPhone(phone)) return res.status(400).json({ error: "Invalid number format." });
+  if (!authorized(req, phone)) return res.status(403).json({ error: "Unauthorized." });
+  try {
+    let choice = await getPulseWelcomeChoice(phone);
+    const subscriptions = await getPushSubscriptions(phone);
+    if (!choice && subscriptions.length) {
+      choice = "enabled";
+      await setPulseWelcomeChoice(phone, choice);
+    }
+    res.json({ success: true, choice });
+  } catch (error) {
+    console.error("[SHADOW PULSE] Welcome state lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load SHADOW PULSE welcome state." });
+  }
+});
+app.post("/api/push/welcome", async (req, res) => {
+  const { phoneNumber, choice } = req.body || {};
+  if (!validPhone(phoneNumber) || !["later", "enabled"].includes(choice)) return res.status(400).json({ error: "Invalid welcome choice." });
+  if (!authorized(req, phoneNumber)) return res.status(403).json({ error: "Unauthorized." });
+  try {
+    await setPulseWelcomeChoice(phoneNumber, choice);
+    res.json({ success: true, choice });
+  } catch (error) {
+    console.error("[SHADOW PULSE] Welcome state save failed:", error.message);
+    res.status(500).json({ error: "Could not save SHADOW PULSE welcome choice." });
+  }
+});
+
 app.get("/api/push/settings", async (req, res) => {
   const phone = req.query.phoneNumber;
   if (!validPhone(phone)) return res.status(400).json({ error: "Invalid number format." });

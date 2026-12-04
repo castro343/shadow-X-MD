@@ -74,6 +74,12 @@ async function initTables() {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
         CREATE INDEX IF NOT EXISTS shadow_push_session_idx ON shadow_push_subscriptions(session_id);
+        CREATE TABLE IF NOT EXISTS shadow_pulse_accounts (
+          session_id VARCHAR(255) PRIMARY KEY,
+          welcome_choice VARCHAR(16) NOT NULL CHECK (welcome_choice IN ('later', 'enabled')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
         CREATE INDEX IF NOT EXISTS shadow_push_inactivity_idx ON shadow_push_subscriptions(last_seen, inactivity_stage);
       `);
       console.log('[DATABASE] PostgreSQL tables ready.');
@@ -291,6 +297,23 @@ async function saveSessionSettings(sessionId, settings) {
   );
 }
 
+async function getPulseWelcomeChoice(sessionId) {
+  await initPromise;
+  const res = await pool.query(
+    'SELECT welcome_choice FROM shadow_pulse_accounts WHERE session_id = $1',
+    [sessionId]
+  );
+  return res.rows[0]?.welcome_choice || null;
+}
+async function setPulseWelcomeChoice(sessionId, choice) {
+  if (!['later', 'enabled'].includes(choice)) throw new Error('Invalid SHADOW PULSE welcome choice.');
+  await initPromise;
+  await pool.query(
+    'INSERT INTO shadow_pulse_accounts (session_id, welcome_choice) VALUES ($1, $2) ON CONFLICT (session_id) DO UPDATE SET welcome_choice = EXCLUDED.welcome_choice, updated_at = NOW()',
+    [sessionId, choice]
+  );
+}
+
 async function savePushSubscription(sessionId, subscription, preferences) {
   await initPromise;
   await pool.query(
@@ -361,6 +384,8 @@ module.exports = {
   updatePushPreferences,
   updatePushSeen,
   deletePushSubscription,
+  getPulseWelcomeChoice,
+  setPulseWelcomeChoice,
   getDueInactivityPushSubscriptions,
   markPushInactivityStage,
   cleanupOldSignalKeys: async () => {},
