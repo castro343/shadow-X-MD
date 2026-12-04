@@ -602,6 +602,11 @@ async function fetchHealth(show=true){
   $('healthSessions').textContent=d.connections?`${d.connections.active} / ${d.connections.capacity}`:'—';
   $('healthPairings').textContent=d.connections?.pairing??'—';
   $('healthUptime').textContent=fmtUptime(d.uptime);
+  $('healthStarted').textContent=d.processStartedAt?new Date(d.processStartedAt).toLocaleString():'—';
+  $('healthReconnecting').textContent=d.reconnecting??d.connections?.reconnecting??0;
+  $('healthAttempts').textContent=d.reconnectAttempts??0;
+  $('healthCommands').textContent=d.commandsReceived??0;
+  $('healthLastCommand').textContent=d.lastCommandAt?'Last: '+new Date(d.lastCommandAt).toLocaleTimeString():'No command recorded yet';
   if(d.memory){
    $('heapText').textContent=d.memory.heapUsed+' MB';
    $('heapTotal').textContent=d.memory.heapTotal+' MB';
