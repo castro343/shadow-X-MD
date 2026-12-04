@@ -3,6 +3,22 @@ const { initAuthCreds, proto } = require('@whiskeysockets/baileys');
 
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required for PostgreSQL session storage.');
 
+const pendingWrites = new Map();
+
+function enqueueWrite(sessionId, operation) {
+  const previous = pendingWrites.get(sessionId) || Promise.resolve();
+  const current = previous.catch(() => {}).then(operation);
+  pendingWrites.set(sessionId, current);
+  current.finally(() => {
+    if (pendingWrites.get(sessionId) === current) pendingWrites.delete(sessionId);
+  }).catch(() => {});
+  return current;
+}
+
+async function flushPendingWrites() {
+  while (pendingWrites.size) await Promise.allSettled([...pendingWrites.values()]);
+}
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
@@ -63,14 +79,14 @@ const initPromise = initTables();
 initPromise.catch(err => console.error('Database Init Error after retries:', err.message));
 
 async function usePostgresAuthState(sessionId) {
-  const writeData = async (data, id) => {
+  const writeData = async (data, id) => enqueueWrite(sessionId, async () => {
     await initPromise;
     await pool.query(
       `INSERT INTO whatsapp_sessions (session_id, key_id, key_data) VALUES ($1, $2, $3)
        ON CONFLICT (session_id, key_id) DO UPDATE SET key_data = EXCLUDED.key_data;`,
       [sessionId, id, JSON.stringify(data, replacer)]
     );
-  };
+  });
 
   const readData = async (id) => {
     // A database error must never look like a missing auth key. Returning null
@@ -111,7 +127,7 @@ async function usePostgresAuthState(sessionId) {
           }
           return data;
         },
-        set: async (data) => {
+        set: async (data) => enqueueWrite(sessionId, async () => {
           await initPromise;
           const upserts = [];
           const deletes = [];
@@ -146,7 +162,7 @@ async function usePostgresAuthState(sessionId) {
           if (deletes.length > 0) {
             await pool.query('DELETE FROM whatsapp_sessions WHERE session_id = $1 AND key_id = ANY($2::varchar[])', [sessionId, deletes]);
           }
-        }
+        })
       }
     },
     saveCreds: async () => {
@@ -286,5 +302,6 @@ module.exports = {
   saveTenantData,
   saveControlToken,
   getControlToken,
-  cleanupOldSignalKeys: async () => {}
+  cleanupOldSignalKeys: async () => {},
+  flushPendingWrites
 };
