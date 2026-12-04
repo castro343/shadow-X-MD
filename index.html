@@ -632,6 +632,7 @@ function nav(page){
  document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
  $('pageTitle').textContent=titles[page][0];
  $('pageSub').textContent=titles[page][1];
+ $('shadow-ai-launch').style.display=page==='ai'?'none':'';
  $('sidebar').classList.remove('open');
  if(page==='settings')loadSettings();
  if(page==='pairing')checkSavedSession();
@@ -912,13 +913,17 @@ function clearAiChat(){
 async function checkShadowAiStatus(){
  try{
   const status=await api('/api/ai/status');
-  $('shadowAiStatus').textContent=status.available?'AI READY':'AI SETUP IN PROGRESS';
+  const label=status.available?'AI READY':'AI SETUP IN PROGRESS';
+  $('shadowAiStatus').textContent=label;
+  $('shadowAiChatStatus').textContent=label;
   $('shadowAiStatus').style.color=status.available?'var(--good)':'var(--muted)';
+  $('shadowAiChatStatus').style.color=status.available?'var(--good)':'var(--muted)';
   $('shadowAiInput').disabled=!status.available;
   $('shadowAiSend').disabled=!status.available;
   if(!status.available)$('shadowAiInput').placeholder='SHADOW AI is being prepared…';
  }catch{
   $('shadowAiStatus').textContent='AI STATUS UNKNOWN';
+  $('shadowAiChatStatus').textContent='AI STATUS UNKNOWN';
  }
 }
 async function sendAiMessage(event){
