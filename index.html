@@ -293,38 +293,86 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
 @media(max-width:600px){.shadow-ai-launch{padding:16px}.shadow-ai-launch-main{align-items:flex-start}.shadow-ai-workspace{height:calc(100dvh - 205px);min-height:430px;border-radius:15px}.shadow-ai-chat-top{padding:13px 14px;align-items:flex-start}.shadow-ai-chat-actions{gap:7px;flex-direction:column;align-items:flex-end}.shadow-ai-clear{padding:8px 10px}.shadow-ai-workspace .shadow-ai-modes,.shadow-ai-workspace .shadow-ai-messages,.shadow-ai-workspace .shadow-ai-prompts{padding-left:13px;padding-right:13px}.shadow-ai-workspace .shadow-ai-compose{padding:11px 13px}.shadow-ai-workspace .shadow-ai-foot{padding:0 13px 11px}.shadow-ai-workspace .shadow-ai-message{max-width:96%}}
 
 
-/* SHADOW AI rainbow energy button */
+/* SHADOW AI white button with a right-to-left rainbow glitter sweep */
 .shadow-ai-launch-btn{
  position:relative;
  isolation:isolate;
  overflow:hidden;
- color:#fff!important;
- background:linear-gradient(105deg,#ff3158 0%,#ff9d32 16%,#ffe34d 31%,#45df83 47%,#35b9ff 63%,#8b63ff 79%,#ed54c7 92%,#ff3158 100%)!important;
- background-size:300% 100%!important;
- border:1px solid rgba(255,255,255,.32)!important;
- box-shadow:0 0 12px rgba(255,70,130,.22),0 0 24px rgba(70,170,255,.18),0 8px 24px rgba(0,0,0,.22);
- animation:shadowAiRainbowFlow 5s linear infinite,shadowAiRainbowGlow 3s ease-in-out infinite;
+ color:#080808!important;
+ background:linear-gradient(110deg,#fff,#aaa)!important;
+ border:1px solid rgba(255,255,255,.7)!important;
+ box-shadow:0 5px 20px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.8);
+ transition:transform .2s ease,box-shadow .2s ease;
 }
-.shadow-ai-launch-btn:hover{
+body.light .shadow-ai-launch-btn{
  color:#fff!important;
- background-size:300% 100%!important;
- animation-duration:2.8s,1.8s;
+ background:linear-gradient(110deg,#111,#555)!important;
+ border-color:rgba(0,0,0,.22)!important;
+}
+.shadow-ai-launch-btn::before{
+ content:"";
+ position:absolute;
+ z-index:-1;
+ top:-65%;
+ bottom:-65%;
+ left:-55%;
+ width:42%;
+ pointer-events:none;
+ opacity:0;
+ transform:skewX(-22deg);
+ background:linear-gradient(90deg,
+  transparent 0%,
+  rgba(255,55,105,.08) 12%,
+  rgba(255,80,80,.72) 25%,
+  rgba(255,190,65,.9) 38%,
+  rgba(255,245,115,.95) 48%,
+  rgba(65,220,150,.9) 59%,
+  rgba(65,175,255,.95) 70%,
+  rgba(155,100,255,.85) 82%,
+  rgba(255,90,205,.6) 91%,
+  transparent 100%);
+ filter:blur(5px);
+ animation:shadowAiRainbowSheen 3.8s ease-in-out infinite;
+}
+.shadow-ai-launch-btn::after{
+ content:"";
+ position:absolute;
+ z-index:1;
+ inset:0;
+ pointer-events:none;
+ opacity:0;
+ background:
+  radial-gradient(circle at 12% 35%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 28% 72%,#ff78bd 0 1px,transparent 2px),
+  radial-gradient(circle at 43% 24%,#ffe98a 0 1.2px,transparent 2px),
+  radial-gradient(circle at 59% 68%,#8ceaff 0 1px,transparent 2px),
+  radial-gradient(circle at 76% 30%,#b99aff 0 1px,transparent 2px),
+  radial-gradient(circle at 91% 65%,#fff 0 1px,transparent 2px);
+ background-size:100% 100%;
+ animation:shadowAiGlitter 3.8s ease-in-out infinite;
+}
+.shadow-ai-launch-btn>*{position:relative;z-index:2}
+.shadow-ai-launch-btn:hover{
  transform:translateY(-1px);
+ box-shadow:0 7px 24px rgba(255,255,255,.2),0 0 18px rgba(145,110,255,.15);
 }
 .shadow-ai-launch-btn:active{transform:translateY(0) scale(.985)}
-@keyframes shadowAiRainbowFlow{
- from{background-position:0% 50%}
- to{background-position:300% 50%}
+@keyframes shadowAiRainbowSheen{
+ 0%{left:115%;opacity:0}
+ 8%{opacity:.95}
+ 48%{opacity:.9}
+ 72%{left:-55%;opacity:0}
+ 100%{left:-55%;opacity:0}
 }
-@keyframes shadowAiRainbowGlow{
- 0%,100%{box-shadow:0 0 10px rgba(255,70,130,.2),0 0 20px rgba(70,170,255,.16),0 8px 24px rgba(0,0,0,.22)}
- 50%{box-shadow:0 0 17px rgba(255,70,130,.38),0 0 30px rgba(70,170,255,.3),0 8px 26px rgba(0,0,0,.24)}
+@keyframes shadowAiGlitter{
+ 0%,12%,72%,100%{opacity:0}
+ 28%,52%{opacity:.9}
+ 62%{opacity:.25}
 }
 @media(prefers-reduced-motion:reduce){
- .shadow-ai-launch-btn{animation:none!important;background-position:50% 50%!important}
+ .shadow-ai-launch-btn::before,.shadow-ai-launch-btn::after{animation:none!important;display:none}
  .shadow-ai-launch-btn:hover{transform:none}
 }
-
 
 </style>
 </head>
