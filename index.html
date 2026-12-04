@@ -225,6 +225,27 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--acc
 @media(max-width:760px){.health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.health-metric .stat-value{font-size:19px}}
 
+
+/* Semantic status colors: keep the monochrome UI, use color only for state */
+.tag.status-online{
+ background:rgba(22,101,52,.28)!important;
+ color:#4ade80!important;
+ border:1px solid rgba(34,197,94,.34);
+}
+.tag.status-health{
+ background:rgba(74,120,82,.18)!important;
+ color:#91a995!important;
+ border:1px solid rgba(110,145,116,.25);
+}
+.tag.off{
+ background:rgba(127,29,29,.28)!important;
+ color:#f87171!important;
+ border:1px solid rgba(239,68,68,.32);
+}
+body.light .tag.status-online{background:rgba(22,101,52,.12)!important;color:#166534!important}
+body.light .tag.status-health{background:rgba(74,120,82,.12)!important;color:#526e57!important}
+body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!important}
+
 </style>
 </head>
 
@@ -573,8 +594,8 @@ function fmtUptime(n){
 async function refreshAll(){
  try{
   const d=await api('/api/stats');
-  $('apiLabel').textContent='API Online';$('apiState').textContent='Online';$('apiState').className='tag';
-  $('botState').textContent='Running';$('botState').className='tag';
+  $('apiLabel').textContent='API Online';$('apiState').textContent='Online';$('apiState').className='tag status-online';
+  $('botState').textContent='Running';$('botState').className='tag status-online';
   $('apiDot').style.background='var(--good)';$('sideApi').textContent='API connected';
   $('statSessions').textContent=(d.sessions??d.connected??0)+(d.capacity?` / ${d.capacity}`:'');
   $('statUptime').textContent=fmtUptime(d.uptime);
@@ -598,7 +619,7 @@ async function refreshAll(){
 async function fetchHealth(show=true){
  try{
   const d=await api('/api/health');
-  $('healthTag').textContent=d.status||'Healthy';$('healthTag').className='tag';
+  $('healthTag').textContent=d.status||'Healthy';$('healthTag').className='tag status-health';
   $('healthSessions').textContent=d.connections?`${d.connections.active} / ${d.connections.capacity}`:'—';
   $('healthPairings').textContent=d.connections?.pairing??'—';
   $('healthUptime').textContent=fmtUptime(d.uptime);
