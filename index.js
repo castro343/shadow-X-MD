@@ -1359,7 +1359,7 @@ async function startBot(phoneNumber) {
           )
         );
 
-        scheduleReconnect(phoneNumber, 5000);
+        scheduleReconnect(phoneNumber);
       } else {
         console.log(
           chalk.red(
