@@ -258,6 +258,37 @@ body.light .tag.status-online{background:rgba(22,101,52,.12)!important;color:#16
 body.light .tag.status-health{background:rgba(74,120,82,.12)!important;color:#526e57!important}
 body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!important}
 
+
+/* SHADOW AI — always-visible assistant at the top of the site */
+.shadow-ai-panel{position:relative;overflow:hidden;margin:0 0 24px;padding:0;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,var(--panel2),var(--panel));box-shadow:var(--shadow)}
+.shadow-ai-panel:before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#fff,#777);opacity:.85}
+.shadow-ai-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px 12px}
+.shadow-ai-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.shadow-ai-orb{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#777);color:#080808;box-shadow:0 0 24px #fff2;font-size:18px}
+.shadow-ai-name{font:700 17px 'Space Grotesk';letter-spacing:.2px}
+.shadow-ai-caption{color:var(--muted);font-size:11px;margin-top:3px}
+.shadow-ai-status{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.shadow-ai-modes{display:flex;gap:7px;padding:0 20px 12px}
+.shadow-ai-mode{border:1px solid var(--line);border-radius:30px;padding:8px 13px;background:transparent;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.shadow-ai-mode.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.shadow-ai-messages{display:flex;flex-direction:column;gap:10px;max-height:290px;min-height:104px;overflow:auto;padding:14px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scroll-behavior:smooth}
+.shadow-ai-message{max-width:min(86%,760px);padding:11px 14px;border-radius:14px;line-height:1.55;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.shadow-ai-message.assistant{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-top-left-radius:5px}
+.shadow-ai-message.user{align-self:flex-end;background:var(--text);color:var(--bg);border-top-right-radius:5px}
+.shadow-ai-message.error{border-color:#b45353;color:#ff9292}
+.shadow-ai-typing{color:var(--muted);font-size:11px;padding:0 20px 8px;display:none}
+.shadow-ai-typing.show{display:block}
+.shadow-ai-prompts{display:flex;gap:7px;flex-wrap:wrap;padding:12px 20px 0}
+.shadow-ai-prompt{border:1px solid var(--line);border-radius:30px;padding:7px 11px;background:transparent;color:var(--muted);font-size:10px;cursor:pointer}
+.shadow-ai-prompt:hover{border-color:var(--text);color:var(--text)}
+.shadow-ai-compose{display:flex;gap:9px;padding:13px 20px 17px}
+.shadow-ai-compose input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:var(--bg);color:var(--text);outline:none}
+.shadow-ai-compose input:focus{border-color:var(--text)}
+.shadow-ai-send{width:46px;flex:0 0 46px;border:0;border-radius:12px;background:var(--text);color:var(--bg);cursor:pointer;font-size:15px}
+.shadow-ai-send:disabled{opacity:.45;cursor:not-allowed}
+.shadow-ai-foot{padding:0 20px 13px;color:var(--muted);font-size:10px}
+@media(max-width:600px){.shadow-ai-head{padding:15px 14px 10px}.shadow-ai-modes,.shadow-ai-prompts{padding-left:14px;padding-right:14px}.shadow-ai-messages{padding:12px 14px;max-height:260px}.shadow-ai-compose{padding:12px 14px 14px}.shadow-ai-foot{padding:0 14px 12px}.shadow-ai-message{max-width:94%}.shadow-ai-status{font-size:9px}}
+
 </style>
 </head>
 
@@ -306,6 +337,34 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
   <button class="icon-btn" onclick="refreshAll()" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
  </div>
 </header>
+
+<section class="shadow-ai-panel" id="shadow-ai-panel" aria-label="SHADOW AI assistant">
+ <div class="shadow-ai-head">
+  <div class="shadow-ai-brand">
+   <div class="shadow-ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+   <div><div class="shadow-ai-name">SHADOW AI</div><div class="shadow-ai-caption">Your AI companion · Always ready to help</div></div>
+  </div>
+  <span class="shadow-ai-status" id="shadowAiStatus">Checking AI…</span>
+ </div>
+ <div class="shadow-ai-modes" role="group" aria-label="AI mode">
+  <button type="button" class="shadow-ai-mode active" id="shadowAiGeneral" onclick="setAiMode('general')">General AI</button>
+  <button type="button" class="shadow-ai-mode" id="shadowAiExpert" onclick="setAiMode('shadow')">SHADOW Expert</button>
+ </div>
+ <div class="shadow-ai-messages" id="shadowAiMessages" aria-live="polite" aria-label="Chat messages">
+  <div class="shadow-ai-message assistant">Hey! I'm SHADOW AI. Ask me anything, or switch to SHADOW Expert for pairing help, commands and bot support. ✨</div>
+ </div>
+ <div class="shadow-ai-typing" id="shadowAiTyping">SHADOW AI is thinking…</div>
+ <div class="shadow-ai-prompts" id="shadowAiPrompts">
+  <button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('How do I pair my WhatsApp?')">How do I pair?</button>
+  <button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Who created SHADOW-X-MD?')">Who created SHADOW?</button>
+  <button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Show me some cool things I can do.')">Show me cool things</button>
+ </div>
+ <form class="shadow-ai-compose" id="shadowAiForm" onsubmit="sendAiMessage(event)">
+  <input id="shadowAiInput" type="text" maxlength="1500" autocomplete="off" placeholder="Message SHADOW AI…" aria-label="Message SHADOW AI">
+  <button class="shadow-ai-send" id="shadowAiSend" type="submit" aria-label="Send message"><i class="fa-solid fa-arrow-up"></i></button>
+ </form>
+ <div class="shadow-ai-foot">Choose General AI for everyday questions or SHADOW Expert for bot-specific help. Don't share passwords, pairing codes or private keys.</div>
+</section>
 
 <section class="page active" id="page-overview">
  <div class="grid stats">
@@ -827,6 +886,74 @@ function fmtUptime(n){
  return d?`${d}d ${h}h`:`${h}h ${m}m`;
 }
 
+
+/* SHADOW AI */
+let shadowAiMode='general';
+let shadowAiHistory=[];
+let shadowAiBusy=false;
+function setAiMode(mode){
+ shadowAiMode=mode==='shadow'?'shadow':'general';
+ $('shadowAiGeneral').classList.toggle('active',shadowAiMode==='general');
+ $('shadowAiExpert').classList.toggle('active',shadowAiMode==='shadow');
+ $('shadowAiInput').placeholder=shadowAiMode==='shadow'?'Ask about pairing, commands or SHADOW…':'Ask me anything…';
+}
+function renderAiMessages(){
+ const host=$('shadowAiMessages');
+ host.innerHTML=shadowAiHistory.map(item=>'<div class="shadow-ai-message '+(item.role==='user'?'user':'assistant')+(item.error?' error':'')+'">'+escapeHtml(item.content)+'</div>').join('');
+ host.scrollTop=host.scrollHeight;
+}
+function aiQuickPrompt(message){
+ setAiMode(/pair|created|shadow|command|bot/i.test(message)?'shadow':'general');
+ $('shadowAiInput').value=message;
+ $('shadowAiInput').focus();
+ $('shadowAiForm').requestSubmit();
+}
+function clearAiChat(){
+ shadowAiHistory=[];
+ renderAiMessages();
+ shadowAiHistory.push({role:'assistant',content:'Chat cleared. What would you like to explore next?'});
+ renderAiMessages();
+}
+async function checkShadowAiStatus(){
+ try{
+  const status=await api('/api/ai/status');
+  $('shadowAiStatus').textContent=status.available?'AI READY':'AI SETUP IN PROGRESS';
+  $('shadowAiStatus').style.color=status.available?'var(--good)':'var(--muted)';
+  $('shadowAiInput').disabled=!status.available;
+  $('shadowAiSend').disabled=!status.available;
+  if(!status.available)$('shadowAiInput').placeholder='SHADOW AI is being prepared…';
+ }catch{
+  $('shadowAiStatus').textContent='AI STATUS UNKNOWN';
+ }
+}
+async function sendAiMessage(event){
+ if(event)event.preventDefault();
+ if(shadowAiBusy)return;
+ const input=$('shadowAiInput');
+ const message=input.value.trim();
+ if(!message)return;
+ if(message.length>1500){toast('Please keep your message under 1,500 characters.');return}
+ shadowAiHistory.push({role:'user',content:message});
+ shadowAiHistory=shadowAiHistory.slice(-12);
+ input.value='';
+ renderAiMessages();
+ shadowAiBusy=true;$('shadowAiSend').disabled=true;$('shadowAiTyping').classList.add('show');
+ try{
+  const result=await api('/api/ai/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({mode:shadowAiMode,message,history:shadowAiHistory.slice(0,-1)})
+  });
+  shadowAiHistory.push({role:'assistant',content:result.reply});
+ }catch(error){
+  shadowAiHistory.push({role:'assistant',content:error.message||'SHADOW AI is temporarily unavailable. Please try again.',error:true});
+ }finally{
+  shadowAiBusy=false;$('shadowAiSend').disabled=false;$('shadowAiTyping').classList.remove('show');
+  renderAiMessages();
+  if(!$('shadowAiInput').disabled)$('shadowAiInput').focus();
+ }
+}
+
 /* DASHBOARD */
 async function refreshAll(){
  try{
@@ -1167,7 +1294,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  applyTheme(localStorage.getItem('shadow-x-md-theme')||'dark');
  initDraggableWhatsApp();
  initPhone('phoneQuick');initPhone('phoneFull');
- renderActivity();renderNotifications();refreshAll();
+ renderActivity();renderNotifications();refreshAll();checkShadowAiStatus();
  initShadowPush();startPushPresenceTracking();
  setTimeout(()=>showPulseWelcome(),1100);
  setInterval(refreshAll,30000);
