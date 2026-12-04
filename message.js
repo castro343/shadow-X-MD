@@ -336,7 +336,8 @@ module.exports = async (sock, m) => {
 
         if (cmdName !== 'mode' && getGlobalMode(sock) === 'private' && !isOwner) return;
 
-        await reactRandom(sock, m);
+        // Reactions are cosmetic: never block command execution on a WhatsApp reaction send.
+        reactRandom(sock, m).catch(() => {});
 
         if (cmdName !== 'unbanuser' && cmdName !== 'unban' && isUserBanned(m.sender, sock) && !isOwner)
             return reply(deny.banned);
