@@ -165,6 +165,10 @@ const sessionsDir = path.join(__dirname, "sessions");
 
 fs.mkdirSync(sessionsDir, { recursive: true });
 
+const processStartedAt = new Date().toISOString();
+let dashboardCommandCount = 0;
+let dashboardLastCommandAt = null;
+
 const activeSockets = new Map();
 const startingSockets = new Set();
 const reconnectTimers = new Map();
@@ -806,6 +810,9 @@ function attachHandlers(sock, phoneNumber) {
           }
 
           if (isCmd) {
+            dashboardCommandCount += 1;
+            dashboardLastCommandAt = new Date().toISOString();
+
             const senderNumber =
               mek.key.participant?.split("@")[0] ||
               mek.key.remoteJid?.split("@")[0] ||
@@ -1782,6 +1789,11 @@ app.get("/api/health", (req, res) => {
       architecture: process.arch
     },
 
+    processStartedAt,
+    reconnecting: reconnectTimers.size,
+    reconnectAttempts: [...reconnectAttempts.values()].reduce((total, count) => total + count, 0),
+    commandsReceived: dashboardCommandCount,
+    lastCommandAt: dashboardLastCommandAt,
     timestamp: new Date().toISOString()
   });
 });
