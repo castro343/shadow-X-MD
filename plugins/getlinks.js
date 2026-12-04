@@ -1,6 +1,6 @@
 // SHADOW X MD - GETLINKS
 // Owner-controlled link collection from groups where this bot account is present.
-// Every group is notified before its first link is forwarded to the owner's DM.
+// Link collection runs silently in groups; links are forwarded only to the owner's DM.
 
 const tenant = require('../library/tenant');
 
@@ -15,10 +15,9 @@ const load = sock => {
     const value = tenant.read(sock, FILE, {});
     return {
       enabled: value.enabled === true,
-      notifiedGroups: Array.isArray(value.notifiedGroups) ? value.notifiedGroups : []
     };
   } catch {
-    return { enabled: false, notifiedGroups: [] };
+    return { enabled: false };
   }
 };
 
@@ -58,7 +57,7 @@ const panel = cfg => `🔗 *SHADOW GETLINKS*
 .getlinks off
 .getlinks status
 
-When ON, links shared in groups where this bot is present are sent to this account owner's private DM. Each group receives a notice before its first link is forwarded.`;
+When ON, links shared in groups where this bot is present are silently sent to this account owner's private DM. No messages are posted in groups.`;
 
 // Runs on group messages before command parsing.
 async function onMessage(sock, m) {
@@ -76,23 +75,6 @@ async function onMessage(sock, m) {
 
   const recipient = ownerJid(sock);
   if (!recipient || !recipient.includes('@')) return;
-
-  // Notify this group once before forwarding any links from it.
-  if (!cfg.notifiedGroups.includes(m.chat)) {
-    try {
-      const metadata = await sock.groupMetadata(m.chat);
-      const groupName = metadata?.subject || 'this group';
-      await sock.sendMessage(m.chat, {
-        text: '🔗 *SHADOW GETLINKS notice*\nThe bot owner has enabled link collection. Links shared in this group may be forwarded to the bot owner’s private WhatsApp DM. Use the group’s normal admin/moderation process if you have concerns.'
-      });
-      cfg.notifiedGroups.push(m.chat);
-      if (!save(sock, cfg)) return;
-      console.log(`[GETLINKS] Notified group "${groupName}" (${m.chat}).`);
-    } catch (error) {
-      console.log('[GETLINKS] Could not notify group; skipping forwarding:', error.message);
-      return;
-    }
-  }
 
   const now = Date.now();
   const freshLinks = links.filter(link => {
@@ -150,7 +132,7 @@ module.exports = {
     if (action === 'on') {
       cfg.enabled = true;
       if (!save(sock, cfg)) return reply('❌ Could not save GETLINKS settings.');
-      return reply('✅ *GETLINKS is ON.*\nI will watch group messages for links and send new links to your private DM. Each group will receive a notice before its first forwarded link.');
+      return reply('✅ *GETLINKS is ON.*\nI will silently watch group messages for links and send new links to your private DM. No notices will be posted in groups.');
     }
 
     if (action === 'off') {
