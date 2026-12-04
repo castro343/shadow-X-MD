@@ -2093,7 +2093,7 @@ app.get("/api/pair/qr", (req, res) => {
 // ======================================================
 // SHADOW AI
 // ======================================================
-const SHADOW_AI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+const SHADOW_AI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const aiRateLimits = new Map();
 const AI_RATE_WINDOW = 15 * 60 * 1000;
 const AI_RATE_LIMIT = 15;
