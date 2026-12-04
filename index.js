@@ -21,6 +21,7 @@ for (const k of ["log", "info", "warn"]) {
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const QRCode = require("qrcode");
 const express = require("express");
 const pino = require("pino");
 const chalk = require("chalk");
@@ -174,6 +175,7 @@ const startingSockets = new Set();
 const reconnectTimers = new Map();
 const reconnectAttempts = new Map();
 const pairingSockets = new Map();
+const qrPairingSessions = new Map();
 
 const store = new Map();
 
@@ -1393,7 +1395,9 @@ global.startBot = startBot;
 // ======================================================
 
 async function pairAccount(phoneNumber, callbacks = {}) {
+  const pairingMethod = callbacks.method === "qr" ? "qr" : "code";
   const onCode = typeof callbacks.onCode === "function" ? callbacks.onCode : () => {};
+  const onQr = typeof callbacks.onQr === "function" ? callbacks.onQr : () => {};
   const onConnected = typeof callbacks.onConnected === "function" ? callbacks.onConnected : () => {};
   const onError = typeof callbacks.onError === "function" ? callbacks.onError : () => {};
 
@@ -1588,11 +1592,22 @@ async function pairAccount(phoneNumber, callbacks = {}) {
   tempSock.ev.on("connection.update", async update => {
     const { connection, lastDisconnect, qr } = update;
 
-    // Baileys emits a QR update as its readiness signal even when the user
-    // is pairing by code. Requesting the code on "connecting" can be too
-    // early: Baileys may display a locally generated code before WhatsApp
-    // has accepted the companion_hello request.
-    if (qr && !codeSent && !requestTimer && !finished) {
+    // QR linking and phone-number code linking are separate WhatsApp
+    // handshakes. Keep them mutually exclusive on this temporary socket.
+    if (qr && !finished && pairingMethod === "qr") {
+      try {
+        await onQr(qr);
+      } catch (error) {
+        await fail(error);
+      }
+      if (!expiryTimer) {
+        expiryTimer = setTimeout(() => {
+          fail(new Error("This QR pairing session expired. Generate a fresh QR code and scan it promptly."));
+        }, 180000);
+      }
+    } else if (qr && !codeSent && !requestTimer && !finished && pairingMethod === "code") {
+      // Baileys emits a QR update as its readiness signal before the
+      // phone-number pairing-code request is ready.
       requestTimer = setTimeout(async () => {
         try {
           if (finished || state.creds.registered === true) return;
@@ -1605,8 +1620,6 @@ async function pairAccount(phoneNumber, callbacks = {}) {
           const formatted = code.match(/.{1,4}/g)?.join("-") || code;
           await onCode(formatted);
 
-          // Pairing codes are short-lived. Keep the socket around briefly,
-          // then clean it up so another attempt can be started immediately.
           expiryTimer = setTimeout(() => {
             fail(new Error("This pairing code has expired. Generate a fresh code and enter it promptly in WhatsApp."));
           }, 90000);
@@ -1824,6 +1837,8 @@ app.post(
   "/api/pair",
   async (req, res) => {
     const { phoneNumber } = req.body || {};
+    const method = req.body?.method === "qr" ? "qr" : "code";
+    const qrSessionId = method === "qr" ? crypto.randomUUID() : null;
 
     if (!validPhone(phoneNumber)) {
       return res.status(400).json({
@@ -1843,8 +1858,21 @@ app.post(
       ? null
       : crypto.randomBytes(32).toString("hex");
 
+    if (qrSessionId) {
+      qrPairingSessions.set(qrSessionId, {
+        phoneNumber,
+        qr: null,
+        status: "waiting",
+        updatedAt: Date.now(),
+        error: null
+      });
+      const cleanupQrSession = setTimeout(() => qrPairingSessions.delete(qrSessionId), 10 * 60 * 1000);
+      cleanupQrSession.unref?.();
+    }
+
     try {
       await pairAccount(phoneNumber, {
+        method,
         onCode: code => {
           if (res.headersSent) return;
 
@@ -1856,7 +1884,40 @@ app.post(
           });
         },
 
+        onQr: async rawQr => {
+          const qr = await QRCode.toDataURL(rawQr, {
+            errorCorrectionLevel: "H",
+            type: "image/png",
+            margin: 3,
+            width: 360,
+            color: { dark: "#080808", light: "#FFFFFF" }
+          });
+          const session = qrPairingSessions.get(qrSessionId);
+          if (!session) return;
+          session.qr = qr;
+          session.status = "waiting";
+          session.updatedAt = Date.now();
+          if (!res.headersSent) {
+            res.json({
+              success: true,
+              phoneNumber,
+              method: "qr",
+              sessionId: qrSessionId,
+              qr,
+              controlToken
+            });
+          }
+        },
+
         onConnected: async () => {
+          if (qrSessionId) {
+            const session = qrPairingSessions.get(qrSessionId);
+            if (session) {
+              session.status = "connected";
+              session.qr = null;
+              session.updatedAt = Date.now();
+            }
+          }
           if (controlToken) {
             const tokenHash = hashToken(controlToken);
             fs.mkdirSync(path.dirname(controlFile(phoneNumber)), { recursive: true });
@@ -1874,6 +1935,15 @@ app.post(
         },
 
         onError: err => {
+          if (qrSessionId) {
+            const session = qrPairingSessions.get(qrSessionId);
+            if (session) {
+              session.status = "failed";
+              session.error = err.message;
+              session.qr = null;
+              session.updatedAt = Date.now();
+            }
+          }
           console.error(
             `[DASHBOARD PAIR ERROR] ${phoneNumber}:`,
             err.message
@@ -1889,6 +1959,14 @@ app.post(
       });
 
     } catch (err) {
+      if (qrSessionId) {
+        const session = qrPairingSessions.get(qrSessionId);
+        if (session) {
+          session.status = "failed";
+          session.error = err.message;
+          session.updatedAt = Date.now();
+        }
+      }
       if (!res.headersSent) {
         res.status(500).json({
           success: false,
@@ -1898,6 +1976,24 @@ app.post(
     }
   }
 );
+
+app.get("/api/pair/qr", (req, res) => {
+  const sessionId = String(req.query.sessionId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) {
+    return res.status(400).json({ success: false, error: "Invalid QR pairing session." });
+  }
+  const session = qrPairingSessions.get(sessionId);
+  if (!session) {
+    return res.status(404).json({ success: false, error: "QR pairing session expired. Generate a fresh QR code." });
+  }
+  return res.json({
+    success: true,
+    qr: session.qr,
+    status: session.status,
+    error: session.error,
+    updatedAt: session.updatedAt
+  });
+});
 
 // ======================================================
 // DASHBOARD DISCONNECT
