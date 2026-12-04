@@ -2090,6 +2090,121 @@ app.get("/api/pair/qr", (req, res) => {
 });
 
 
+// ======================================================
+// SHADOW AI
+// ======================================================
+const SHADOW_AI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+const aiRateLimits = new Map();
+const AI_RATE_WINDOW = 15 * 60 * 1000;
+const AI_RATE_LIMIT = 15;
+
+function aiClientKey(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return forwarded || req.socket.remoteAddress || "unknown";
+}
+
+function checkAiRateLimit(req) {
+  const key = aiClientKey(req);
+  const now = Date.now();
+  const current = aiRateLimits.get(key);
+  if (!current || now - current.startedAt >= AI_RATE_WINDOW) {
+    aiRateLimits.set(key, { startedAt: now, count: 1 });
+    return { allowed: true };
+  }
+  current.count += 1;
+  return { allowed: current.count <= AI_RATE_LIMIT, retryAfter: Math.max(1, Math.ceil((AI_RATE_WINDOW - (now - current.startedAt)) / 1000)) };
+}
+
+const SHADOW_AI_GENERAL_PROMPT = `You are SHADOW AI, the friendly AI assistant inside the SHADOW-X-MD website. You can answer general questions, explain concepts, brainstorm, help with writing, and have natural conversations. Be clear, useful, warm, and concise. You may use light humour, but never sacrifice accuracy. If a question needs current information you cannot verify, say so rather than inventing facts.
+
+You also know the official project facts: SHADOW-X-MD is a WhatsApp automation bot and dashboard. It was created and is published by CAHEZTECH. The dashboard supports pairing by WhatsApp pairing code or QR, bot settings, plugins, server monitoring, activity history, and SHADOW PULSE browser push notifications. The project is designed to help users connect and manage their WhatsApp bot.
+
+Do not claim to have access to a user's WhatsApp messages, private pairing sessions, account tokens, server secrets, or personal data. Never ask users to share passwords, pairing codes, API keys, or access tokens. Do not claim to perform actions in the dashboard; guide the user instead.`;
+
+const SHADOW_AI_EXPERT_PROMPT = `You are SHADOW AI, the official SHADOW-X-MD product expert and support guide. Answer questions about SHADOW-X-MD, pairing, QR codes, dashboard features, commands, troubleshooting, SHADOW PULSE, and CAHEZTECH.
+
+Verified project facts:
+- SHADOW-X-MD was created and is published by CAHEZTECH.
+- Users can pair WhatsApp using a pairing code or QR code from the dashboard.
+- To use a pairing code: enter the phone number with country code, generate the code, then in WhatsApp open Linked devices and choose Link with phone number instead.
+- To use QR: generate the QR in the dashboard, then in WhatsApp open Linked devices and scan it.
+- The dashboard includes Overview, Device pairing, Bot settings, Plugin manager, Server monitor, Activity log, Notifications, Features, and Documentation.
+- SHADOW PULSE supports browser push notifications, bot status/security/update alerts, and funny inactivity reminders when push is enabled and supported.
+- The .getlinks feature can collect group invite links and send them to the owner's personal DM when enabled; it has on/off/status controls.
+- The .play command searches for and plays/downloads media using available providers.
+- The bot can reconnect saved sessions after server restarts when the WhatsApp session remains valid. If WhatsApp revokes/logs out a session, the user must pair again.
+
+Be honest about limits. Do not invent commands, features, pricing, uptime guarantees, or support contact details. If you are unsure whether a command exists or what its exact syntax is, say you cannot verify it and direct the user to the project's Documentation or command menu. Do not request or expose pairing codes, control tokens, API keys, WhatsApp messages, or other secrets. Never claim you can inspect or change a user's account. Keep replies friendly, practical, and step-by-step.`;
+
+app.get("/api/ai/status", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ available: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_API_KEY ? SHADOW_AI_MODEL : null });
+});
+
+app.post("/api/ai/chat", async (req, res) => {
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(503).json({ error: "SHADOW AI is being prepared. Please try again soon." });
+  }
+  const limit = checkAiRateLimit(req);
+  if (!limit.allowed) {
+    res.set("Retry-After", String(limit.retryAfter));
+    return res.status(429).json({ error: "You've sent quite a few messages. Please wait a little before chatting again." });
+  }
+
+  const body = req.body || {};
+  const mode = body.mode === "shadow" ? "shadow" : "general";
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+  if (!message || message.length > 1500) {
+    return res.status(400).json({ error: "Please enter a message between 1 and 1,500 characters." });
+  }
+
+  const safeHistory = [];
+  let historyChars = 0;
+  for (const item of history) {
+    if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") continue;
+    const content = item.content.trim().slice(0, 1200);
+    if (!content) continue;
+    historyChars += content.length;
+    if (historyChars > 8000) break;
+    safeHistory.push({ role: item.role, content });
+  }
+
+  try {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + process.env.OPENAI_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: SHADOW_AI_MODEL,
+        messages: [
+          { role: "system", content: mode === "shadow" ? SHADOW_AI_EXPERT_PROMPT : SHADOW_AI_GENERAL_PROMPT },
+          ...safeHistory,
+          { role: "user", content: message }
+        ],
+        temperature: 0.7,
+        max_tokens: 700
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("[SHADOW AI] Provider request failed:", response.status, data?.error?.type || data?.error?.code || "provider_error");
+      if (response.status === 429) return res.status(503).json({ error: "SHADOW AI is busy right now. Please try again in a moment." });
+      return res.status(502).json({ error: "SHADOW AI couldn't complete that reply. Please try again." });
+    }
+    const reply = data?.choices?.[0]?.message?.content?.trim();
+    if (!reply) return res.status(502).json({ error: "SHADOW AI returned an empty reply. Please try again." });
+    return res.json({ success: true, reply, mode });
+  } catch (error) {
+    console.error("[SHADOW AI] Request failed:", error.name || "Error");
+    const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+    return res.status(504).json({ error: timedOut ? "SHADOW AI took too long to respond. Please try again." : "SHADOW AI is temporarily unavailable. Please try again." });
+  }
+});
+
 app.get("/api/push/config", (req, res) => {
   res.json({ enabled: pushConfigured, publicKey: pushConfigured ? PUSH_PUBLIC_KEY : null });
 });
