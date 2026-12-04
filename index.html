@@ -410,7 +410,28 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
 
 <section class="page" id="page-notifications">
  <div class="card">
-  <div class="card-title"><h2>Notifications</h2><button class="btn secondary" onclick="clearNotifications()">Clear all</button></div>
+  <div class="card-title"><h2>SHADOW PULSE</h2><span>Notifications beyond the dashboard</span></div>
+  <p class="mini">Get bot alerts and playful check-ins on this device, even when SHADOW is closed. Pair your WhatsApp account in this browser first.</p>
+  <div class="status-line"><span>Push support</span><b class="tag" id="pushSupportState">Checking…</b></div>
+  <div class="status-line"><span>Permission</span><b class="tag" id="pushPermissionState">Unknown</b></div>
+  <div class="status-line"><span>This browser</span><b id="pushSubscriptionState">Not enabled</b></div>
+  <div class="row" style="margin-top:15px;flex-wrap:wrap">
+   <button class="btn" id="pushEnableButton" onclick="enablePushNotifications()">Enable notifications</button>
+   <button class="btn secondary" id="pushTestButton" onclick="sendPushTest()" disabled>Send test</button>
+   <button class="btn danger" id="pushDisableButton" onclick="disablePushNotifications()" disabled>Disable on this device</button>
+  </div>
+  <div id="pushFeedback" class="feedback" role="status"></div>
+  <div class="card-title" style="margin-top:24px"><h2>Notification preferences</h2><span>Saved to your account</span></div>
+  <div id="pushPreferenceList">
+   <div class="setting"><div><b>Funny check-ins</b><small>“Don't you miss me, buddy?” and other SHADOW messages.</small></div><label class="switch"><input type="checkbox" data-push-pref="funny" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+   <div class="setting"><div><b>Bot status</b><small>Connected, disconnected and recovery alerts.</small></div><label class="switch"><input type="checkbox" data-push-pref="botStatus" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+   <div class="setting"><div><b>Updates</b><small>New features, releases and test notifications.</small></div><label class="switch"><input type="checkbox" data-push-pref="updates" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+   <div class="setting"><div><b>Security alerts</b><small>Important account and device notices.</small></div><label class="switch"><input type="checkbox" data-push-pref="security" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+  </div>
+  <p class="mini" style="margin-top:12px">Funny reminders are scheduled after 3, 12 and 24 hours. Returning to SHADOW resets the reminders. If your phone is offline, the push service may queue the notification until it reconnects.</p>
+ </div>
+ <div class="card">
+  <div class="card-title"><h2>Dashboard notification history</h2><button class="btn secondary" onclick="clearNotifications()">Clear all</button></div>
   <div id="notificationList" class="notification-list"></div>
  </div>
 </section>
@@ -513,7 +534,7 @@ function nav(page){
  if(page==='pairing')checkSavedSession();
  if(page==='monitor')fetchHealth();
  if(page==='plugins')loadPlugins();
- if(page==='notifications')renderNotifications();
+ if(page==='notifications'){renderNotifications();initShadowPush();}
 }
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
 function toggleSidebar(){$('sidebar').classList.toggle('open')}
@@ -551,6 +572,100 @@ function renderNotifications(){
 }
 function clearNotifications(){
  localStorage.removeItem('shadow-x-md-notifications');renderNotifications();toast('Notifications cleared');
+}
+
+
+/* SHADOW PULSE — browser push */
+let shadowPushRegistration=null,shadowPushConfig=null,pushSeenTimer=null;
+function base64UrlToBytes(value){
+ const padding='='.repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from([...raw].map(ch=>ch.charCodeAt(0)));
+}
+async function initShadowPush(){
+ try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){
+   $('pushSupportState').textContent='Not supported';$('pushSupportState').className='tag off';return;
+  }
+  shadowPushConfig=await api('/api/push/config');
+  if(!shadowPushConfig.enabled){
+   $('pushSupportState').textContent='Server setup pending';$('pushSupportState').className='tag off';
+   feedback('pushFeedback','Push delivery is waiting for server configuration.','info');return;
+  }
+  shadowPushRegistration=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+  await navigator.serviceWorker.ready;
+  $('pushSupportState').textContent='Available';$('pushSupportState').className='tag status-online';
+  $('pushPermissionState').textContent=Notification.permission;
+  const current=await shadowPushRegistration.pushManager.getSubscription();
+  $('pushSubscriptionState').textContent=current?'Enabled on this browser':'Not enabled on this browser';
+  $('pushTestButton').disabled=!current;$('pushDisableButton').disabled=!current;
+  $('pushEnableButton').textContent=current?'Notifications enabled':'Enable notifications';
+  await loadPushPreferences();await recordPushSeen();
+ }catch(error){
+  $('pushSupportState').textContent='Unavailable';$('pushSupportState').className='tag off';
+  feedback('pushFeedback',error.message,'error');
+ }
+}
+async function loadPushPreferences(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone))return;
+ try{
+  const d=await api('/api/push/settings?phoneNumber='+encodeURIComponent(phone),{headers:{'Authorization':'Bearer '+tokenFor(phone)}});
+  const prefs=d.preferences||{};
+  document.querySelectorAll('[data-push-pref]').forEach(el=>{el.checked=prefs[el.dataset.pushPref]!==false});
+  $('pushSubscriptionState').textContent=d.subscriptionCount?String(d.subscriptionCount)+' browser/device subscription(s) saved':'Not enabled on this browser';
+ }catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function enablePushNotifications(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)){feedback('pushFeedback','Pair your WhatsApp account in this browser first.','error');return}
+ if(!shadowPushConfig)await initShadowPush();
+ if(!shadowPushConfig||!shadowPushConfig.enabled){feedback('pushFeedback','Push notifications are not configured on the server yet.','error');return}
+ try{
+  const permission=await Notification.requestPermission();$('pushPermissionState').textContent=permission;
+  if(permission!=='granted')throw Error('Notification permission was not granted. Enable it in your browser site settings.');
+  shadowPushRegistration=shadowPushRegistration||await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+  const existing=await shadowPushRegistration.pushManager.getSubscription();
+  const subscription=existing||await shadowPushRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(shadowPushConfig.publicKey)});
+  const preferences={};document.querySelectorAll('[data-push-pref]').forEach(el=>preferences[el.dataset.pushPref]=el.checked);
+  await api('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,subscription:subscription.toJSON(),preferences})});
+  await recordPushSeen();$('pushSubscriptionState').textContent='Enabled on this browser';
+  $('pushTestButton').disabled=false;$('pushDisableButton').disabled=false;$('pushEnableButton').textContent='Notifications enabled';
+  feedback('pushFeedback','SHADOW PULSE is enabled on this device. Try the test notification!','success');
+ }catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function savePushPreferences(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)){feedback('pushFeedback','Pair your WhatsApp account first.','error');return}
+ const preferences={};document.querySelectorAll('[data-push-pref]').forEach(el=>preferences[el.dataset.pushPref]=el.checked);
+ try{await api('/api/push/preferences',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,preferences})});feedback('pushFeedback','Notification preferences saved.','success')}
+ catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function sendPushTest(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';if(!phone||!tokenFor(phone))return;
+ try{await api('/api/push/test',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone})});feedback('pushFeedback','Test notification sent. Check your notification shade!','success')}
+ catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function disablePushNotifications(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)||!shadowPushRegistration)return;
+ try{
+  const subscription=await shadowPushRegistration.pushManager.getSubscription();
+  if(subscription){await api('/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,endpoint:subscription.endpoint})});await subscription.unsubscribe()}
+  $('pushSubscriptionState').textContent='Disabled on this browser';$('pushTestButton').disabled=true;$('pushDisableButton').disabled=true;$('pushEnableButton').textContent='Enable notifications';
+  feedback('pushFeedback','Notifications disabled on this browser.','success');
+ }catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function recordPushSeen(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)||document.visibilityState!=='visible')return;
+ try{await api('/api/push/seen',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone})})}catch{}
+}
+function startPushPresenceTracking(){
+ if(pushSeenTimer)clearInterval(pushSeenTimer);
+ recordPushSeen();pushSeenTimer=setInterval(recordPushSeen,5*60*1000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recordPushSeen()});
+ window.addEventListener('focus',recordPushSeen);
 }
 
 /* ACTIVITY */
@@ -935,6 +1050,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  initDraggableWhatsApp();
  initPhone('phoneQuick');initPhone('phoneFull');
  renderActivity();renderNotifications();refreshAll();
+ initShadowPush();startPushPresenceTracking();
  setInterval(refreshAll,30000);
 });
 </script>
