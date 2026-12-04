@@ -2093,7 +2093,7 @@ app.get("/api/pair/qr", (req, res) => {
 // ======================================================
 // SHADOW AI
 // ======================================================
-const SHADOW_AI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+const SHADOW_AI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
 const aiRateLimits = new Map();
 const AI_RATE_WINDOW = 15 * 60 * 1000;
 const AI_RATE_LIMIT = 15;
@@ -2138,11 +2138,13 @@ Be honest about limits. Do not invent commands, features, pricing, uptime guaran
 
 app.get("/api/ai/status", (req, res) => {
   res.set("Cache-Control", "no-store");
-  res.json({ available: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_API_KEY ? SHADOW_AI_MODEL : null });
+  const available = Boolean(process.env.GEMINI_API_KEY);
+  res.json({ available, model: available ? SHADOW_AI_MODEL : null, provider: available ? "Google Gemini" : null });
 });
 
 app.post("/api/ai/chat", async (req, res) => {
-  if (!process.env.OPENAI_API_KEY) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
     return res.status(503).json({ error: "SHADOW AI is being prepared. Please try again soon." });
   }
   const limit = checkAiRateLimit(req);
@@ -2167,39 +2169,44 @@ app.post("/api/ai/chat", async (req, res) => {
     if (!content) continue;
     historyChars += content.length;
     if (historyChars > 8000) break;
-    safeHistory.push({ role: item.role, content });
+    safeHistory.push({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: content }] });
   }
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + process.env.OPENAI_API_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: SHADOW_AI_MODEL,
-        messages: [
-          { role: "system", content: mode === "shadow" ? SHADOW_AI_EXPERT_PROMPT : SHADOW_AI_GENERAL_PROMPT },
-          ...safeHistory,
-          { role: "user", content: message }
-        ],
-        temperature: 0.7,
-        max_tokens: 700
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
+    const systemPrompt = mode === "shadow" ? SHADOW_AI_EXPERT_PROMPT : SHADOW_AI_GENERAL_PROMPT;
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(SHADOW_AI_MODEL) + ":generateContent?key=" + encodeURIComponent(apiKey),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [...safeHistory, { role: "user", parts: [{ text: message }] }],
+          generationConfig: { temperature: 0.7, maxOutputTokens: 700 }
+        }),
+        signal: AbortSignal.timeout(30000)
+      }
+    );
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("[SHADOW AI] Provider request failed:", response.status, data?.error?.type || data?.error?.code || "provider_error");
-      if (response.status === 429) return res.status(503).json({ error: "SHADOW AI is busy right now. Please try again in a moment." });
+      const providerCode = data?.error?.status || data?.error?.code || "provider_error";
+      console.error("[SHADOW AI] Gemini request failed:", response.status, providerCode);
+      if (response.status === 429 || providerCode === "RESOURCE_EXHAUSTED") {
+        return res.status(503).json({ error: "SHADOW AI has reached its temporary free-tier limit. Please try again later." });
+      }
+      if (response.status === 400 || response.status === 403) {
+        return res.status(502).json({ error: "SHADOW AI could not use the Gemini configuration. Please check the server's Gemini API key and model settings." });
+      }
       return res.status(502).json({ error: "SHADOW AI couldn't complete that reply. Please try again." });
     }
-    const reply = data?.choices?.[0]?.message?.content?.trim();
+    const reply = (data?.candidates?.[0]?.content?.parts || [])
+      .map(part => typeof part.text === "string" ? part.text : "")
+      .join("")
+      .trim();
     if (!reply) return res.status(502).json({ error: "SHADOW AI returned an empty reply. Please try again." });
     return res.json({ success: true, reply, mode });
   } catch (error) {
-    console.error("[SHADOW AI] Request failed:", error.name || "Error");
+    console.error("[SHADOW AI] Gemini request failed:", error.name || "Error");
     const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
     return res.status(504).json({ error: timedOut ? "SHADOW AI took too long to respond. Please try again." : "SHADOW AI is temporarily unavailable. Please try again." });
   }
