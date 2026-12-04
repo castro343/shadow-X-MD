@@ -288,6 +288,10 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
 .shadow-ai-send:disabled{opacity:.45;cursor:not-allowed}
 .shadow-ai-foot{padding:0 20px 13px;color:var(--muted);font-size:10px}
 @media(max-width:600px){.shadow-ai-head{padding:15px 14px 10px}.shadow-ai-modes,.shadow-ai-prompts{padding-left:14px;padding-right:14px}.shadow-ai-messages{padding:12px 14px;max-height:260px}.shadow-ai-compose{padding:12px 14px 14px}.shadow-ai-foot{padding:0 14px 12px}.shadow-ai-message{max-width:94%}.shadow-ai-status{font-size:9px}}
+/* SHADOW AI compact launcher and dedicated chat page */
+.shadow-ai-launch{margin:0 0 24px;padding:19px 21px;position:relative;overflow:hidden}.shadow-ai-launch-main,.shadow-ai-chat-top{display:flex;align-items:center;justify-content:space-between;gap:14px}.shadow-ai-launch p{color:var(--muted);font-size:12px;margin:13px 0}.shadow-ai-launch-btn{display:inline-flex;align-items:center;gap:10px}.shadow-ai-workspace{height:min(76vh,760px);min-height:470px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,var(--panel2),var(--panel));box-shadow:var(--shadow)}.shadow-ai-chat-top{padding:17px 20px;border-bottom:1px solid var(--line)}.shadow-ai-chat-actions{display:flex;align-items:center;gap:12px}.shadow-ai-clear{padding:9px 12px;font-size:11px}.shadow-ai-workspace .shadow-ai-modes{padding:12px 20px;margin:0}.shadow-ai-workspace .shadow-ai-messages{flex:1;min-height:150px;max-height:none;border-top:1px solid var(--line);border-bottom:0;padding:18px 20px}.shadow-ai-workspace .shadow-ai-typing{padding:0 20px 8px}.shadow-ai-workspace .shadow-ai-prompts{padding:10px 20px 0}.shadow-ai-workspace .shadow-ai-compose{padding:13px 20px 12px}.shadow-ai-workspace .shadow-ai-foot{padding:0 20px 13px}
+@media(max-width:600px){.shadow-ai-launch{padding:16px}.shadow-ai-launch-main{align-items:flex-start}.shadow-ai-workspace{height:calc(100dvh - 205px);min-height:430px;border-radius:15px}.shadow-ai-chat-top{padding:13px 14px;align-items:flex-start}.shadow-ai-chat-actions{gap:7px;flex-direction:column;align-items:flex-end}.shadow-ai-clear{padding:8px 10px}.shadow-ai-workspace .shadow-ai-modes,.shadow-ai-workspace .shadow-ai-messages,.shadow-ai-workspace .shadow-ai-prompts{padding-left:13px;padding-right:13px}.shadow-ai-workspace .shadow-ai-compose{padding:11px 13px}.shadow-ai-workspace .shadow-ai-foot{padding:0 13px 11px}.shadow-ai-workspace .shadow-ai-message{max-width:96%}}
+
 
 </style>
 </head>
@@ -302,6 +306,7 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
  <div class="nav-label">WORKSPACE</div>
  <div class="nav">
   <button class="active" data-page="overview"><span class="ico"><i class="fa-solid fa-border-all"></i></span>Overview</button>
+  <button data-page="ai"><span class="ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>Ask SHADOW AI</button>
   <button data-page="pairing"><span class="ico"><i class="fa-solid fa-link"></i></span>Device pairing</button>
   <button data-page="settings"><span class="ico"><i class="fa-solid fa-gear"></i></span>Bot settings</button>
   <button data-page="plugins"><span class="ico"><i class="fa-solid fa-puzzle-piece"></i></span>Plugin manager</button>
@@ -338,32 +343,21 @@ body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!import
  </div>
 </header>
 
-<section class="shadow-ai-panel" id="shadow-ai-panel" aria-label="SHADOW AI assistant">
- <div class="shadow-ai-head">
-  <div class="shadow-ai-brand">
-   <div class="shadow-ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
-   <div><div class="shadow-ai-name">SHADOW AI</div><div class="shadow-ai-caption">Your AI companion · Always ready to help</div></div>
-  </div>
-  <span class="shadow-ai-status" id="shadowAiStatus">Checking AI…</span>
+<section class="shadow-ai-launch card" id="shadow-ai-launch" aria-label="SHADOW AI">
+ <div class="shadow-ai-launch-main"><div class="shadow-ai-brand"><div class="shadow-ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div><div><div class="shadow-ai-name">SHADOW AI</div><div class="shadow-ai-caption">Your AI companion · Ready when you are</div></div></div><span class="shadow-ai-status" id="shadowAiStatus">Checking AI…</span></div>
+ <p>Need help, ideas or answers? Start a conversation with SHADOW AI.</p>
+ <button class="btn shadow-ai-launch-btn" type="button" onclick="nav('ai')"><i class="fa-solid fa-comments"></i> Ask SHADOW AI <i class="fa-solid fa-arrow-right"></i></button>
+</section>
+<section class="page shadow-ai-page" id="page-ai" aria-label="SHADOW AI chat">
+ <div class="shadow-ai-workspace">
+  <div class="shadow-ai-chat-top"><div class="shadow-ai-brand"><div class="shadow-ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div><div><div class="shadow-ai-name">SHADOW AI</div><div class="shadow-ai-caption">Ask anything. Get help with SHADOW-X-MD.</div></div></div><div class="shadow-ai-chat-actions"><span class="shadow-ai-status" id="shadowAiChatStatus">AI READY</span><button type="button" class="btn secondary shadow-ai-clear" onclick="clearAiChat()" title="Clear conversation"><i class="fa-solid fa-rotate-left"></i> New chat</button></div></div>
+  <div class="shadow-ai-modes" role="group" aria-label="AI mode"><button type="button" class="shadow-ai-mode active" id="shadowAiGeneral" onclick="setAiMode('general')">General AI</button><button type="button" class="shadow-ai-mode" id="shadowAiExpert" onclick="setAiMode('shadow')">SHADOW Expert</button></div>
+  <div class="shadow-ai-messages" id="shadowAiMessages" aria-live="polite" aria-label="Chat messages"><div class="shadow-ai-message assistant">Hey! I'm SHADOW AI. Ask me anything, or switch to SHADOW Expert for pairing help, commands and bot support. ✨</div></div>
+  <div class="shadow-ai-typing" id="shadowAiTyping">SHADOW AI is thinking…</div>
+  <div class="shadow-ai-prompts" id="shadowAiPrompts"><button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('How do I pair my WhatsApp?')">How do I pair?</button><button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Who created SHADOW-X-MD?')">Who created SHADOW?</button><button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Show me some cool things I can do.')">Show me cool things</button></div>
+  <form class="shadow-ai-compose" id="shadowAiForm" onsubmit="sendAiMessage(event)"><input id="shadowAiInput" type="text" maxlength="1500" autocomplete="off" placeholder="Message SHADOW AI…" aria-label="Message SHADOW AI"><button class="shadow-ai-send" id="shadowAiSend" type="submit" aria-label="Send message"><i class="fa-solid fa-arrow-up"></i></button></form>
+  <div class="shadow-ai-foot">Choose General AI for everyday questions or SHADOW Expert for bot-specific help. Don't share passwords, pairing codes or private keys.</div>
  </div>
- <div class="shadow-ai-modes" role="group" aria-label="AI mode">
-  <button type="button" class="shadow-ai-mode active" id="shadowAiGeneral" onclick="setAiMode('general')">General AI</button>
-  <button type="button" class="shadow-ai-mode" id="shadowAiExpert" onclick="setAiMode('shadow')">SHADOW Expert</button>
- </div>
- <div class="shadow-ai-messages" id="shadowAiMessages" aria-live="polite" aria-label="Chat messages">
-  <div class="shadow-ai-message assistant">Hey! I'm SHADOW AI. Ask me anything, or switch to SHADOW Expert for pairing help, commands and bot support. ✨</div>
- </div>
- <div class="shadow-ai-typing" id="shadowAiTyping">SHADOW AI is thinking…</div>
- <div class="shadow-ai-prompts" id="shadowAiPrompts">
-  <button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('How do I pair my WhatsApp?')">How do I pair?</button>
-  <button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Who created SHADOW-X-MD?')">Who created SHADOW?</button>
-  <button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Show me some cool things I can do.')">Show me cool things</button>
- </div>
- <form class="shadow-ai-compose" id="shadowAiForm" onsubmit="sendAiMessage(event)">
-  <input id="shadowAiInput" type="text" maxlength="1500" autocomplete="off" placeholder="Message SHADOW AI…" aria-label="Message SHADOW AI">
-  <button class="shadow-ai-send" id="shadowAiSend" type="submit" aria-label="Send message"><i class="fa-solid fa-arrow-up"></i></button>
- </form>
- <div class="shadow-ai-foot">Choose General AI for everyday questions or SHADOW Expert for bot-specific help. Don't share passwords, pairing codes or private keys.</div>
 </section>
 
 <section class="page active" id="page-overview">
@@ -622,6 +616,7 @@ const tokenFor=p=>localStorage.getItem(tokenKey(p))||'';
 
 const titles={
  overview:['Overview','Your bot operations at a glance.'],
+ ai:['SHADOW AI','Your AI companion is ready for a conversation.'],
  pairing:['Device pairing','Link and manage your WhatsApp device.'],
  settings:['Bot settings','Configure the behaviours of your linked bot.'],
  plugins:['Plugin manager','View and manage installed bot plugins.'],
@@ -637,6 +632,7 @@ function nav(page){
  document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
  $('pageTitle').textContent=titles[page][0];
  $('pageSub').textContent=titles[page][1];
+ $('shadow-ai-launch').style.display=page==='ai'?'none':'';
  $('sidebar').classList.remove('open');
  if(page==='settings')loadSettings();
  if(page==='pairing')checkSavedSession();
@@ -917,13 +913,17 @@ function clearAiChat(){
 async function checkShadowAiStatus(){
  try{
   const status=await api('/api/ai/status');
-  $('shadowAiStatus').textContent=status.available?'AI READY':'AI SETUP IN PROGRESS';
+  const label=status.available?'AI READY':'AI SETUP IN PROGRESS';
+  $('shadowAiStatus').textContent=label;
+  $('shadowAiChatStatus').textContent=label;
   $('shadowAiStatus').style.color=status.available?'var(--good)':'var(--muted)';
+  $('shadowAiChatStatus').style.color=status.available?'var(--good)':'var(--muted)';
   $('shadowAiInput').disabled=!status.available;
   $('shadowAiSend').disabled=!status.available;
   if(!status.available)$('shadowAiInput').placeholder='SHADOW AI is being prepared…';
  }catch{
   $('shadowAiStatus').textContent='AI STATUS UNKNOWN';
+  $('shadowAiChatStatus').textContent='AI STATUS UNKNOWN';
  }
 }
 async function sendAiMessage(event){
