@@ -282,7 +282,19 @@ ${buildSections()}
 *SHADOW X MD • BUILT DIFFERENT*
 `;
             try {
-                // Send plain text directly: no thumbnail fetch, upload, or context wrapper.
+                // Send the branded menu image first, then the full vertical command menu.
+                // If the image is unavailable, the text menu still goes through.
+                try {
+                    const image = await getMenuImg();
+                    await sock.sendMessage(m.chat, {
+                        image,
+                        caption: "🌟 *SHADOW X MD*\n*POWERED BY CAHEZTECH ⚡*"
+                    }, { quoted: m });
+                    console.log("[SHADOW MENU] Image sent successfully to", m.chat);
+                } catch (imageError) {
+                    console.error("[SHADOW MENU] Image unavailable; sending text menu:", imageError?.stack || imageError);
+                }
+
                 await sock.sendMessage(m.chat, { text: menu }, { quoted: m });
                 console.log("[SHADOW MENU] Sent successfully to", m.chat);
             } catch (error) {
