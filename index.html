@@ -459,47 +459,51 @@ body.light .shadow-ai-launch-btn{
 }
 
 
-/* FULL-PAGE RAINBOW GLITTER SCAN — soft fading beam travelling top to bottom */
+/* SHADOW HONEYCOMB ENERGY SWEEP — concentrated leading edge, soft trailing fade */
 body::after{
   content:"";
   position:fixed;
   z-index:9000;
   pointer-events:none;
   left:0;
-  top:-150px;
+  top:-190px;
   width:100%;
-  height:150px;
-  opacity:.72;
-  background:
-    linear-gradient(90deg,
-      transparent 0%,
-      rgba(255,70,210,.08) 12%,
-      rgba(255,70,210,.62) 27%,
-      rgba(90,235,255,.72) 43%,
-      rgba(255,245,145,.72) 57%,
-      rgba(100,255,180,.62) 72%,
-      rgba(165,105,255,.48) 88%,
-      transparent 100%),
+  height:190px;
+  opacity:.88;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'%3E%3Cpath d='M14 1 L27 8.5 V23.5 L14 31 L1 23.5 V8.5 Z M14 31 L27 38.5 V53.5' fill='none' stroke='%23ffffff' stroke-opacity='.42' stroke-width='1'/%3E%3C/svg%3E"),
     linear-gradient(180deg,
-      transparent 0%,
-      rgba(255,255,255,.025) 24%,
-      rgba(255,255,255,.13) 48%,
-      rgba(255,255,255,.025) 72%,
-      transparent 100%);
-  filter:blur(9px);
-  mix-blend-mode:screen;
-  animation:shadowPageGlitter 8s linear infinite;
+      rgba(255,255,255,0) 0%,
+      rgba(255,255,255,.025) 22%,
+      rgba(255,255,255,.10) 48%,
+      rgba(255,255,255,.28) 72%,
+      rgba(255,255,255,.62) 91%,
+      rgba(255,255,255,.78) 100%),
+    linear-gradient(90deg,
+      rgba(255,45,190,.05) 0%,
+      rgba(255,45,190,.55) 18%,
+      rgba(105,75,255,.62) 36%,
+      rgba(35,220,255,.72) 52%,
+      rgba(105,255,155,.68) 68%,
+      rgba(255,220,75,.62) 84%,
+      rgba(255,75,165,.10) 100%);
+  background-size:28px 48px,100% 100%,100% 100%;
+  background-repeat:repeat, no-repeat, no-repeat;
+  background-blend-mode:screen,screen,normal;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.10) 22%,rgba(0,0,0,.42) 55%,#000 100%);
+  mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.10) 22%,rgba(0,0,0,.42) 55%,#000 100%);
+  filter:drop-shadow(0 12px 18px rgba(115,75,255,.24)) saturate(1.25);
+  animation:shadowHoneycombSweep 9s linear infinite;
 }
-@keyframes shadowPageGlitter{
-  0%{top:-160px;opacity:0}
-  8%{opacity:.72}
-  84%{opacity:.62}
+@keyframes shadowHoneycombSweep{
+  0%{top:-190px;opacity:0}
+  7%{opacity:.82}
+  82%{opacity:.9}
   100%{top:110vh;opacity:0}
 }
 @media(prefers-reduced-motion:reduce){
   body::after{animation:none;display:none}
 }
-
 </style>
 </head>
 
