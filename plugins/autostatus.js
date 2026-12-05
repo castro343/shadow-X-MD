@@ -170,6 +170,7 @@ async function processStatus(s, st) {
 // ---------------------------------------------------------------
 const queues = new Map();
 const pending = new Map();
+const seenStatuses = new Map();
 
 function handleStatusUpdate(s, st) {
     const m = st.messages ? st.messages[0] : st;
@@ -179,6 +180,12 @@ function handleStatusUpdate(s, st) {
     if (ts && Date.now() / 1000 - ts > 600) return Promise.resolve();
 
     const key = accountKey(s);
+    const statusId = `${m.key.id}:${m.key.participantAlt || m.key.participant || ''}`;
+    let seen = seenStatuses.get(key);
+    if (!seen) { seen = new Set(); seenStatuses.set(key, seen); }
+    if (seen.has(statusId)) return Promise.resolve();
+    seen.add(statusId);
+    if (seen.size > 500) seen.delete(seen.values().next().value);
 
     if ((pending.get(key) || 0) >= 20) return Promise.resolve();
     pending.set(key, (pending.get(key) || 0) + 1);
@@ -334,7 +341,7 @@ Selected emojis: ${chosen.length ? chosen.join(' ') : 'None selected'}
 
         if (action === 'set') {
             const input = args.slice(1).join(' ').trim();
-            const found = input.match(/\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Pictographic}|[\\u{1F3FB}-\\u{1F3FF}])*/gu) || [];
+            const found = input.match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu) || [];
             if (!found.length) return reply('❌ Add at least one emoji. Example: .statusreact set ❤️ 😂 🔥');
             if (found.length > 5) return reply('❌ You can select up to 5 emojis for one combined reaction.');
             c.statusReactEmojis = [...new Set(found)];
