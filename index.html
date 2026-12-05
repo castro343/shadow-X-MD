@@ -631,7 +631,7 @@ body.light .shadow-ai-launch-btn{
  </div>
 </section>
 
-<footer class="support-footer">
+<footer class="support-footer" id="support-footer">
  <div class="support-heading"><i class="fa-solid fa-headset"></i> SHADOW X MD SUPPORT & COMMUNITY</div>
  <div class="social-links">
   <a class="social-link" href="https://whatsapp.com/channel/0029Vb9e130F6sn68hFZQN3x" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp Channel</span></a>
@@ -714,6 +714,7 @@ function nav(page){
  $('pageTitle').textContent=titles[page][0];
  $('pageSub').textContent=titles[page][1];
  $('shadow-ai-launch').style.display=page==='ai'?'none':'';
+ $('support-footer')?.style.setProperty('display',page==='ai'?'none':'');
  $('sidebar').classList.remove('open');
  if(page==='settings')loadSettings();
  if(page==='pairing')checkSavedSession();
