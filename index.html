@@ -432,6 +432,32 @@ body.light .shadow-ai-launch-btn{
  .shadow-ai-prompt{white-space:normal;text-align:left;line-height:1.4}
 }
 
+
+/* RAINBOW GLITTER IDENTITY — website WhatsApp icon + SHADOW brand marks */
+.floating-whatsapp svg{
+  filter:drop-shadow(0 0 3px #ff4fd8) drop-shadow(0 0 6px #00e5ff);
+  animation:shadowWhatsAppRainbow 4.5s linear infinite;
+}
+.brand img,.top-brand img{
+  border:1px solid rgba(255,255,255,.5);
+  animation:shadowLogoRainbow 5s linear infinite;
+}
+@keyframes shadowWhatsAppRainbow{
+  0%{filter:drop-shadow(0 0 3px #ff4fd8) drop-shadow(0 0 6px #00e5ff)}
+  33%{filter:drop-shadow(0 0 4px #ffe45c) drop-shadow(0 0 7px #ff4fd8)}
+  66%{filter:drop-shadow(0 0 4px #58ffb0) drop-shadow(0 0 7px #8b5cff)}
+  100%{filter:drop-shadow(0 0 3px #ff4fd8) drop-shadow(0 0 6px #00e5ff)}
+}
+@keyframes shadowLogoRainbow{
+  0%,100%{box-shadow:0 0 9px #ff4fd866,0 0 17px #00e5ff44;border-color:#ff75d1}
+  25%{box-shadow:0 0 9px #ffe45c88,0 0 17px #ff4fd855;border-color:#ffe45c}
+  50%{box-shadow:0 0 9px #58ffb088,0 0 17px #00e5ff55;border-color:#58ffb0}
+  75%{box-shadow:0 0 9px #8b5cff88,0 0 17px #ff4fd855;border-color:#a78bfa}
+}
+@media(prefers-reduced-motion:reduce){
+  .floating-whatsapp svg,.brand img,.top-brand img{animation:none}
+}
+
 </style>
 </head>
 
