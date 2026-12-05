@@ -237,7 +237,23 @@ module.exports = async (sock, m) => {
 
         const botNum = sock.user.id.split('@')[0].split(':')[0];
         const senderNum = clean(m.sender.split('@')[0].split(':')[0]);
-        m.isOwner = tenant.isAccountOwner(m.sender, sock) || isTempOwnerBase(m.sender, sock);
+
+        // WhatsApp may identify a sender with a Linked ID (@lid) instead of
+        // their phone-number JID (@s.whatsapp.net). Resolve it before applying
+        // per-session owner checks so private mode remains secure and usable.
+        let ownerSender = m.sender;
+        if (typeof m.sender === "string" && m.sender.endsWith("@lid")) {
+            try {
+                const pnJid = await sock.signalRepository?.lidMapping?.getPNForLID(m.sender);
+                if (pnJid) ownerSender = pnJid;
+            } catch (error) {
+                console.log("[OWNER LID LOOKUP] Could not resolve sender ID:", error.message);
+            }
+        }
+        m.isOwner = tenant.isAccountOwner(m.sender, sock) ||
+            tenant.isAccountOwner(ownerSender, sock) ||
+            isTempOwnerBase(m.sender, sock) ||
+            isTempOwnerBase(ownerSender, sock);
 
         const gs = { autoread: false, autotyping: false, autorecording: false, autoreact: false, prefix: ".", ...readSessionSettings(sock) };
 
@@ -330,7 +346,7 @@ module.exports = async (sock, m) => {
         if (!command) return;
 
         // 🔒 Dangerous commands: main owner only
-        if (MAIN_ONLY.has(command.command) && !tenant.isMainOwner(m.sender)) return reply(deny.owner);
+        if (MAIN_ONLY.has(command.command) && !tenant.isMainOwner(ownerSender)) return reply(deny.owner);
 
         const isOwner = m.isOwner;
 
