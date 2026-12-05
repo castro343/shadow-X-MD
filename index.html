@@ -374,6 +374,64 @@ body.light .shadow-ai-launch-btn{
  .shadow-ai-launch-btn:hover{transform:none}
 }
 
+
+/* SHADOW AI chat layout: keep all guidance and controls visible on small screens */
+.shadow-ai-workspace{
+ height:auto;
+ min-height:560px;
+ overflow:visible;
+}
+.shadow-ai-workspace .shadow-ai-messages{
+ flex:1 1 auto;
+ min-height:240px;
+ max-height:min(42vh,420px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+.shadow-ai-workspace .shadow-ai-foot{
+ flex:0 0 auto;
+ display:block;
+ min-height:0;
+ line-height:1.65;
+ white-space:normal;
+ overflow:visible;
+ overflow-wrap:anywhere;
+ padding-bottom:16px;
+}
+.shadow-ai-workspace .shadow-ai-prompts{
+ flex:0 0 auto;
+}
+.shadow-ai-workspace .shadow-ai-compose{
+ flex:0 0 auto;
+}
+@media(max-width:600px){
+ .shadow-ai-workspace{
+  height:auto;
+  min-height:560px;
+  max-height:none;
+  overflow:visible;
+ }
+ .shadow-ai-workspace .shadow-ai-messages{
+  min-height:230px;
+  max-height:38vh;
+  flex:1 1 230px;
+ }
+ .shadow-ai-workspace .shadow-ai-foot{
+  padding:0 13px 16px;
+  font-size:10px;
+  line-height:1.7;
+ }
+}
+@media(max-width:380px){
+ .shadow-ai-chat-top{gap:8px}
+ .shadow-ai-chat-top .shadow-ai-caption{max-width:175px;line-height:1.45}
+ .shadow-ai-chat-actions{flex-shrink:0}
+ .shadow-ai-clear{font-size:10px;white-space:nowrap}
+ .shadow-ai-workspace .shadow-ai-modes{flex-wrap:wrap}
+ .shadow-ai-workspace .shadow-ai-prompts{gap:6px}
+ .shadow-ai-prompt{white-space:normal;text-align:left;line-height:1.4}
+}
+
 </style>
 </head>
 
