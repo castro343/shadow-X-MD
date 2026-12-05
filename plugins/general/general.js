@@ -243,19 +243,21 @@ module.exports = [
         aliases: ["help", "commands"],
         category: "general",
         execute: async (sock, m, { send }) => {
-            try {
-                const now = new Date();
-                const time = now.toLocaleTimeString();
-                const date = now.toLocaleDateString();
-                const pushname = m.pushName || "User";
-                const uptime = runtime(process.uptime());
-                const country = await getCountry(m, sock);
-                const registry = getRegistry();
-                const commandCount = registry
-                    ? new Set(registry.list.filter(command => !command.hidden).map(command => String(command.command).toLowerCase())).size
-                    : 0;
+            console.log("[SHADOW MENU] Request received from", m.sender, "in", m.chat);
+            const now = new Date();
+            const time = now.toLocaleTimeString();
+            const date = now.toLocaleDateString();
+            const pushname = m.pushName || "User";
+            const uptime = runtime(process.uptime());
 
-                const menu = `
+            // Keep menu generation independent of network lookups and image downloads.
+            const country = await getCountry(m, sock).catch(() => "Unknown 🌍");
+            const registry = getRegistry();
+            const commandCount = registry
+                ? new Set(registry.list.filter(command => !command.hidden).map(command => String(command.command).toLowerCase())).size
+                : 0;
+
+            const menu = `
 ╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮
 ┃       S H A D O W  /  X M D
 ┃       COMMAND INTERFACE  •  01
@@ -281,18 +283,17 @@ ${buildSections()}
 ╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯
 `;
 
-                let image = null;
-                try { image = await getMenuImg(); }
-                catch (e) { console.log("Menu image error:", e.message); }
-
-                if (image) {
-                    await send({ image, caption: menu });
-                } else {
-                    await send({ text: menu });
+            try {
+                // Send plain text directly: no thumbnail fetch, upload, or context wrapper.
+                await sock.sendMessage(m.chat, { text: menu }, { quoted: m });
+                console.log("[SHADOW MENU] Sent successfully to", m.chat);
+            } catch (error) {
+                console.error("[SHADOW MENU] Send failed:", error?.stack || error);
+                try {
+                    await sock.sendMessage(m.chat, { text: "SHADOW menu could not be delivered. Please try again." });
+                } catch (fallbackError) {
+                    console.error("[SHADOW MENU] Fallback send failed:", fallbackError?.message || fallbackError);
                 }
-            } catch (err) {
-                console.log("Menu error:", err);
-                await sock.sendMessage(m.chat, { text: "SHADOW menu could not be loaded. Please try again." }, { quoted: m });
             }
         }
     },
