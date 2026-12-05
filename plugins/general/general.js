@@ -282,21 +282,15 @@ ${buildSections()}
 *SHADOW X MD • BUILT DIFFERENT*
 `;
             try {
-                // Send the branded menu image first, then the full vertical command menu.
-                // If the image is unavailable, the text menu still goes through.
+                // Send the branded image and the complete menu as one WhatsApp media message.
                 try {
                     const image = await getMenuImg();
-                    await sock.sendMessage(m.chat, {
-                        image,
-                        caption: "🌟 *SHADOW X MD*\n*POWERED BY CAHEZTECH ⚡*"
-                    }, { quoted: m });
-                    console.log("[SHADOW MENU] Image sent successfully to", m.chat);
+                    await send({ image, caption: menu });
+                    console.log("[SHADOW MENU] Combined image + menu sent successfully to", m.chat);
                 } catch (imageError) {
-                    console.error("[SHADOW MENU] Image unavailable; sending text menu:", imageError?.stack || imageError);
+                    console.error("[SHADOW MENU] Combined image send failed; falling back to text menu:", imageError?.stack || imageError);
+                    await send({ text: menu });
                 }
-
-                await sock.sendMessage(m.chat, { text: menu }, { quoted: m });
-                console.log("[SHADOW MENU] Sent successfully to", m.chat);
             } catch (error) {
                 console.error("[SHADOW MENU] Send failed:", error?.stack || error);
                 try {
