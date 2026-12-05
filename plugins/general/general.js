@@ -5,6 +5,8 @@ const os = require('os');
 const path = require('path');
 const { parsePhoneNumber } = require('awesome-phonenumber');
 const config = require("../../settings/config");
+const tenant = require("../../library/tenant");
+const packageInfo = require("../../package.json");
 
 const R = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -161,8 +163,14 @@ function expandRange(entry) {
   return Array.from({ length: to - from + 1 }, (_, i) => `${from + i}${r[2].toLowerCase()}`);
 }
 
-const box = (title, items) =>
-  `┏━ ◈ ${title} ━━━━━━━━━━━━━\n${items.map((item, index) => `┃  ${index === items.length - 1 ? '└' : '├'}  .${item}`).join('\n')}\n┗━━━━━━━━━━━━━━━━━━━━━━━━`;
+const box = (title, items) => {
+  const label = String(title).includes('/') ? String(title).split('/').pop().trim() : String(title);
+  return [
+    `*╭─═━━━ ⚡ ${label} ━━━═─╮*`,
+    ...items.map(item => `*│ ✦ .${item}*`),
+    `*╰─═━━━━━━━━━━━━━━═─╯*`
+  ].join('\\n');
+};
 
 // pick a section for a command that is not listed above, from the command's own "category"
 function sectionByCategory(category) {
@@ -245,44 +253,34 @@ module.exports = [
         execute: async (sock, m, { send }) => {
             console.log("[SHADOW MENU] Request received from", m.sender, "in", m.chat);
             const now = new Date();
-            const time = now.toLocaleTimeString();
-            const date = now.toLocaleDateString();
-            const pushname = m.pushName || "User";
             const uptime = runtime(process.uptime());
-
-            // Keep menu generation independent of network lookups and image downloads.
-            const country = await getCountry(m, sock).catch(() => "Unknown 🌍");
             const registry = getRegistry();
             const commandCount = registry
                 ? new Set(registry.list.filter(command => !command.hidden).map(command => String(command.command).toLowerCase())).size
                 : 0;
+            const sessionSettings = tenant.read(sock, "settings.json", {});
+            const prefix = sessionSettings.prefix || ".";
+            const mode = sessionSettings.mode || config.mode || "public";
+            const owner = "CAHEZTECH";
+            const version = packageInfo.version || "1.0.0";
 
             const menu = `
-╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮
-┃       S H A D O W  /  X M D
-┃       COMMAND INTERFACE  •  01
-╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯
-
-  THE SHADOW NETWORK
-  WhatsApp automation system
-
-┌─ OPERATOR SESSION ────────────
-│  USER      ${pushname}
-│  REGION    ${country}
-│  DATE      ${date}
-│  TIME      ${time}
-│  UPTIME    ${uptime}
-│  MODULES   ${commandCount} COMMANDS
-└───────────────────────────────
+*╭─═━━━ 🌟 SHADOW X MD 🌟 ━━━═─╮*
+│
+*│ 👤 ᴏᴡɴᴇʀ: ${owner}*
+*│ ⚙️ ᴘʀᴇғɪx: ${prefix}*
+*│ ⏱️ ᴜᴘᴛɪᴍᴇ: ${uptime}*
+*│ 📊 ᴄᴏᴍᴍᴀɴᴅs: ${commandCount}*
+*│ 🛡️ ᴍᴏᴅᴇ: ${mode}*
+*│ 🏷️ ᴠᴇʀsɪᴏɴ: ${version}*
+│
+*╰─═━━━━━━━━━━━━━━═─╯*
 
 ${buildSections()}
 
-╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮
-┃  CREATED BY CAHEZTECH
-┃  SHADOW X MD  •  BUILT DIFFERENT
-╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯
+> > *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴄᴀʜᴇᴢᴛᴇᴄʜ ⚡*
+*SHADOW X MD • BUILT DIFFERENT*
 `;
-
             try {
                 // Send plain text directly: no thumbnail fetch, upload, or context wrapper.
                 await sock.sendMessage(m.chat, { text: menu }, { quoted: m });
