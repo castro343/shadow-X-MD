@@ -169,7 +169,7 @@ const box = (title, items) => {
     `*╭─═━━━ ⚡ ${label} ━━━═─╮*`,
     ...items.map(item => `*│ ✦ .${item}*`),
     `*╰─═━━━━━━━━━━━━━━═─╯*`
-  ].join('\\n');
+  ].join('\n');
 };
 
 // pick a section for a command that is not listed above, from the command's own "category"
