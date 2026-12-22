@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHADOW X MD | Control Center</title>
+<meta name="description" content="SHADOW X MD WhatsApp bot control center.">
+<meta name="theme-color" content="#10111a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SHADOW X MD | Control Center">
+<meta property="og:description" content="SHADOW X MD WhatsApp bot control center.">
+<meta property="og:image" content="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SHADOW X MD | Control Center">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg">
+<link rel="icon" href="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.1/build/css/intlTelInput.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<style>
+:root{
+ --bg:#0b0c12;--panel:#12141e;--panel2:#171a26;--line:#272b3a;
+ --text:#f4f5fb;--muted:#9298aa;--accent:#ff477e;--accent2:#9b5cff;
+ --good:#20d996;--bad:#ff647c;--shadow:0 18px 55px #0005;
+}
+body.light{
+ --bg:#f2f3f8;--panel:#fff;--panel2:#f7f7fb;--line:#e0e2eb;
+ --text:#202333;--muted:#70778b;--shadow:0 12px 35px #25294412;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:radial-gradient(ellipse at 70% -15%,#49204435,transparent 38%),var(--bg);
+ color:var(--text);font:14px 'DM Sans',sans-serif;min-height:100vh;transition:.25s;
+}
+button,input,select{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.sidebar{border-right:1px solid var(--line);background:var(--panel);padding:24px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:5}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 28px;font:700 19px 'Space Grotesk'}
+.brand img,.top-brand img{width:42px;height:42px;border-radius:12px;object-fit:cover;border:1px solid #ffffff22;box-shadow:0 0 18px #ff477e30}
+.brand em,.top-brand em{font-style:normal;color:var(--accent)}
+.nav-label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:1.5px;padding:12px}
+.nav{display:grid;gap:5px}
+.nav button{border:0;background:transparent;color:var(--muted);padding:12px;border-radius:11px;text-align:left;display:flex;gap:12px;align-items:center;cursor:pointer;font-weight:600}
+.nav button:hover,.nav button.active{background:#ff477e18;color:var(--accent)}
+.nav .ico{width:20px;text-align:center}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:18px 10px 0;color:var(--muted);font-size:12px;line-height:1.7}
+.main{min-width:0;padding:28px clamp(16px,4vw,48px) 50px;max-width:1500px;width:100%;margin:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:30px}
+.top-brand{display:flex;align-items:center;gap:11px;margin-bottom:5px}
+.top-brand span{font:700 19px 'Space Grotesk'}
+.topbar h1{font:700 clamp(25px,3vw,34px) 'Space Grotesk';margin:5px 0}
+.sub{color:var(--muted);margin:0}
+.top-actions{display:flex;align-items:center;gap:9px}
+.pill{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--line);border-radius:30px;background:var(--panel);color:var(--muted);font-size:12px}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 12px var(--good)}
+.icon-btn{border:1px solid var(--line);background:var(--panel);color:var(--text);width:39px;height:39px;border-radius:11px;cursor:pointer}
+.page{display:none;animation:up .25s ease}
+.page.active{display:block}
+@keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}
+.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.stat-head{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:600}
+.stat-value{font:700 29px 'Space Grotesk';margin:14px 0 4px}
+.stat-foot{font-size:11px;color:var(--muted)}
+.two{grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr)}
+.card-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.card-title h2,.section-head h2{font:600 18px 'Space Grotesk';margin:0}
+.card-title span{color:var(--muted);font-size:11px}
+.btn{border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(110deg,var(--accent),var(--accent2));color:white;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.btn.danger{background:#ff647c18;border:1px solid #ff647c66;color:#ff8295}
+.field{margin:13px 0}
+.field label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:8px}
+.field input,.field select,.search-input{width:100%;padding:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text)}
+.iti{width:100%}
+.iti__country-list{background:var(--panel2);color:var(--text);border-color:var(--line);max-width:calc(100vw - 30px)}
+.iti__selected-dial-code{color:var(--text)}
+.feedback{display:none;padding:12px;border-radius:10px;margin-top:13px;background:var(--panel2);line-height:1.5}
+.feedback.show{display:block}
+.feedback.error{background:#ff647c16;color:#ff91a1}
+.feedback.success{background:#20d99616;color:#56e9b5}
+.pair-code{display:none;margin-top:15px;padding:15px;border:1px dashed #8b719e;border-radius:12px;text-align:center}
+.pair-code strong{display:block;font:700 26px 'Space Grotesk';letter-spacing:4px;margin:9px}
+.qr-image{display:block;max-width:260px;width:100%;margin:0 auto;border-radius:12px;background:#fff;padding:9px}
+.pair-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.pair-method{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--muted);font-weight:700;cursor:pointer}
+.pair-method.active{background:#fff;color:#080808;border-color:#fff}
+body.light .pair-method.active{background:#111;color:#fff;border-color:#111}
+.qr-pair-panel{text-align:center;padding:12px 4px 3px}
+.qr-frame{position:relative;width:min(100%,280px);margin:10px auto 12px;padding:9px;background:#fff;border:1px solid #ddd;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.qr-frame .qr-image{max-width:100%;margin:0;border-radius:8px;padding:0}
+.qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;object-fit:cover;border:5px solid #fff;border-radius:12px;background:#fff;box-shadow:0 2px 9px rgba(0,0,0,.2)}
+.qr-brand{font:700 12px 'Space Grotesk';letter-spacing:1.4px;color:var(--text);margin:8px 0}
+.qr-brand span{color:var(--muted);padding:0 4px}
+.qr-pair-panel .mini{max-width:300px;margin:0 auto;line-height:1.6}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.row .btn{flex:1}
+.mini{font-size:11px;color:var(--muted);line-height:1.6}
+.status-line{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
+.status-line:last-child{border:0}
+.status-line span:first-child{color:var(--muted)}
+.tag{font-size:11px;padding:5px 9px;border-radius:20px;background:#20d99618;color:var(--good)}
+.tag.off{background:#ff647c18;color:#ff8497}
+.bar{height:7px;border-radius:20px;background:var(--line);overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:20px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
+.setting b{display:block;font-size:13px}
+.setting small{display:block;color:var(--muted);margin-top:4px;font-size:11px}
+.switch{position:relative;width:43px;height:24px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#777;border-radius:30px;cursor:pointer;transition:.2s}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+.slider{background:var(--accent)}
+.switch input:checked+.slider:before{transform:translateX(19px)}
+.section-head{display:flex;justify-content:space-between;align-items:end;margin:5px 0 18px}
+.section-head p{color:var(--muted);margin:6px 0 0}
+.activity{display:grid;gap:10px}
+.activity-item{display:flex;gap:12px;padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:11px}
+.activity-item small{display:block;color:var(--muted);margin-top:4px}
+.feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.feature h3{font:600 15px 'Space Grotesk';margin:9px 0}
+.feature p{color:var(--muted);font-size:12px;line-height:1.6;margin:0}
+.codeblock{background:var(--bg);border:1px solid var(--line);padding:14px;border-radius:10px;color:var(--muted);overflow:auto;font:12px monospace}
+.support-footer{display:block;border-top:1px solid var(--line);padding:25px 0 18px;margin-top:42px;color:var(--muted)}
+.support-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px;color:var(--text);font:600 18px 'Space Grotesk'}
+.support-heading i{color:var(--accent)}
+.social-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.social-link{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700;transition:.2s}
+.social-link:hover{transform:translateY(-2px);border-color:var(--accent);background:#ff477e12}
+.social-link i{width:25px;text-align:center;font-size:21px;color:var(--accent)}
+.social-link span{overflow-wrap:anywhere}
+.social-note{font-size:11px;color:var(--muted);margin:14px 0 0;line-height:1.6}
+.copyright-footer{border-top:1px solid var(--line);padding-top:17px;margin-top:18px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 16px;box-shadow:var(--shadow);z-index:20;display:none;max-width:90vw}
+.toast.show{display:block}
+.mobile-menu{display:none}
+.plugin-card{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.plugin-card small{display:block;color:var(--muted);margin-top:5px}
+.search-wrap{margin-bottom:15px}
+.search-input{max-width:420px}
+.notification-list{display:grid;gap:9px}
+
+
+/* SHADOW PULSE first-visit welcome */
+.pulse-welcome-backdrop{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.76);backdrop-filter:blur(9px)}
+.pulse-welcome-backdrop.show{display:flex;animation:pulseFade .22s ease}
+.pulse-welcome{position:relative;width:min(100%,440px);padding:30px 26px 24px;border:1px solid #454545;border-radius:22px;background:linear-gradient(145deg,#191919,#090909);color:#f5f5f5;box-shadow:0 28px 90px #000b;text-align:center;animation:pulseRise .28s ease}
+body.light .pulse-welcome{background:linear-gradient(145deg,#fff,#ededed);color:#111;border-color:#ccc}
+.pulse-welcome-close{position:absolute;right:13px;top:13px;width:34px;height:34px;border:1px solid #555;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.pulse-welcome-icon{width:70px;height:70px;margin:2px auto 18px;display:grid;place-items:center;border:1px solid #777;border-radius:22px;background:linear-gradient(145deg,#333,#111);font-size:27px;box-shadow:0 0 35px #fff2;animation:pulseGlow 2.2s infinite}
+body.light .pulse-welcome-icon{background:linear-gradient(145deg,#eee,#fff);color:#111}
+.pulse-welcome-kicker{font-size:10px;letter-spacing:2.4px;font-weight:800;color:#aaa}
+.pulse-welcome h2{font:700 25px 'Space Grotesk';margin:10px 0 9px}
+.pulse-welcome p{font-size:13px;line-height:1.7;color:#aaa;margin:0 auto 19px;max-width:350px}
+body.light .pulse-welcome p{color:#666}
+.pulse-welcome-points{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 21px;text-align:left}
+.pulse-welcome-points span{padding:10px 11px;border:1px solid #393939;border-radius:10px;background:#ffffff08;font-size:11px;color:inherit}
+body.light .pulse-welcome-points span{border-color:#ddd;background:#00000005}
+.pulse-welcome-points i{margin-right:7px;color:#ddd}
+body.light .pulse-welcome-points i{color:#333}
+.pulse-welcome-actions{display:grid;gap:9px}
+.pulse-welcome-actions .btn{width:100%;padding:14px}
+.pulse-welcome-later{border:0;background:transparent;color:#999;padding:10px;cursor:pointer;font-size:12px}
+.pulse-welcome-note{min-height:17px;margin:10px 0 0!important;font-size:11px!important;color:#aaa!important}
+@keyframes pulseFade{from{opacity:0}to{opacity:1}}
+@keyframes pulseRise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 20px #fff1}50%{box-shadow:0 0 34px #fff3}}
+@media(max-width:420px){.pulse-welcome{padding:27px 18px 19px}.pulse-welcome h2{font-size:22px}.pulse-welcome-points{gap:7px}.pulse-welcome-points span{font-size:10px;padding:9px 7px}}
+
+/* FLOATING WHATSAPP SUPPORT BUTTON — draggable, viewport-safe */
+.floating-whatsapp{
+ position:fixed;left:auto;top:auto;right:24px;bottom:25px;z-index:9999;
+ display:flex;align-items:center;gap:11px;padding:13px 19px;border-radius:50px;
+ background:#25D366;color:#fff;text-decoration:none;font-weight:700;
+ box-shadow:0 8px 28px rgba(37,211,102,.38);transition:box-shadow .2s ease,background .2s ease;
+ cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.floating-whatsapp:active{cursor:grabbing}
+.floating-whatsapp svg{width:27px;height:27px;flex-shrink:0}
+.floating-whatsapp:hover{background:#1fbd5b;box-shadow:0 12px 35px rgba(37,211,102,.48)}
+.floating-whatsapp.dragging{transition:none;opacity:.96}
+@media(max-width:600px){
+ .floating-whatsapp{right:17px;bottom:18px;width:56px;height:56px;padding:0;justify-content:center}
+ .floating-whatsapp span{display:none}
+ .floating-whatsapp svg{width:31px;height:31px}
+}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.feature-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ .app{display:block}.sidebar{position:fixed;left:-270px;width:250px;transition:left .25s;box-shadow:var(--shadow)}
+ .sidebar.open{left:0}.mobile-menu{display:inline-block}.main{padding:20px 14px 35px}
+ .topbar{align-items:flex-start}.topbar h1{font-size:25px}.top-actions{gap:6px}
+ .pill{padding:8px;font-size:10px}.two{grid-template-columns:1fr}
+ .feature-grid{grid-template-columns:1fr}.stats{gap:10px}.card{padding:16px}
+ .stat-value{font-size:25px}.social-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){.social-links{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:22px}}
+
+/* SHADOW monochrome identity */
+:root{
+ --bg:#050505;--panel:#0d0d0d;--panel2:#151515;--line:#2b2b2b;
+ --text:#f5f5f5;--muted:#999;--accent:#f2f2f2;--accent2:#888;
+ --good:#dedede;--bad:#777;--shadow:0 20px 55px rgba(0,0,0,.48);
+}
+body.light{
+ --bg:#f1f1f1;--panel:#fff;--panel2:#e9e9e9;--line:#d4d4d4;
+ --text:#111;--muted:#666;--accent:#111;--accent2:#777;
+ --good:#222;--bad:#777;--shadow:0 14px 38px rgba(0,0,0,.09);
+}
+body{background:radial-gradient(ellipse at 70% -15%,rgba(255,255,255,.09),transparent 42%),var(--bg)}
+.brand img,.top-brand img{box-shadow:0 0 18px rgba(255,255,255,.12)}
+.nav button:hover,.nav button.active{background:rgba(255,255,255,.09);color:var(--text)}
+body.light .nav button:hover,body.light .nav button.active{background:rgba(0,0,0,.07);color:#111}
+.btn{background:linear-gradient(110deg,#f5f5f5,#aaa);color:#080808}
+body.light .btn{background:linear-gradient(110deg,#111,#555);color:#fff}
+.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.btn.danger{background:rgba(150,150,150,.12);border:1px solid #777;color:var(--text)}
+.feedback.error,.feedback.success{background:rgba(150,150,150,.13);color:var(--text)}
+.tag,.tag.off{background:rgba(160,160,160,.15);color:var(--text)}
+.pulse{background:#ddd;box-shadow:0 0 10px rgba(255,255,255,.45)}
+.bar i{background:linear-gradient(90deg,#f4f4f4,#777)}
+.support-heading i,.social-link i{color:var(--text)}
+.social-link:hover{border-color:#888;background:rgba(150,150,150,.1)}
+.social-link:hover{transform:translateY(-2px)}
+.floating-whatsapp{background:#25D366!important;color:#fff!important;box-shadow:0 8px 28px rgba(37,211,102,.38)}
+.floating-whatsapp:hover{background:#1fbd5b!important;color:#fff!important;box-shadow:0 12px 35px rgba(37,211,102,.48)}
+.pair-code{border-color:#777}
+button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--accent)}
+.health-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
+.health-metric .stat-value{font-size:23px}
+.health-metric .stat-head{letter-spacing:.4px}
+@media(max-width:760px){.health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.health-metric .stat-value{font-size:19px}}
+
+
+/* Semantic status colors: keep the monochrome UI, use color only for state */
+.tag.status-online{
+ background:rgba(22,101,52,.28)!important;
+ color:#4ade80!important;
+ border:1px solid rgba(34,197,94,.34);
+}
+.tag.status-health{
+ background:rgba(74,120,82,.18)!important;
+ color:#91a995!important;
+ border:1px solid rgba(110,145,116,.25);
+}
+.tag.off{
+ background:rgba(127,29,29,.28)!important;
+ color:#f87171!important;
+ border:1px solid rgba(239,68,68,.32);
+}
+body.light .tag.status-online{background:rgba(22,101,52,.12)!important;color:#166534!important}
+body.light .tag.status-health{background:rgba(74,120,82,.12)!important;color:#526e57!important}
+body.light .tag.off{background:rgba(185,28,28,.1)!important;color:#b91c1c!important}
+
+
+/* SHADOW AI — always-visible assistant at the top of the site */
+.shadow-ai-panel{position:relative;overflow:hidden;margin:0 0 24px;padding:0;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,var(--panel2),var(--panel));box-shadow:var(--shadow)}
+.shadow-ai-panel:before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#fff,#777);opacity:.85}
+.shadow-ai-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px 12px}
+.shadow-ai-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.shadow-ai-orb{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#777);color:#080808;box-shadow:0 0 24px #fff2;font-size:18px}
+.shadow-ai-name{font:700 17px 'Space Grotesk';letter-spacing:.2px}
+.shadow-ai-caption{color:var(--muted);font-size:11px;margin-top:3px}
+.shadow-ai-status{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.shadow-ai-modes{display:flex;gap:7px;padding:0 20px 12px}
+.shadow-ai-mode{border:1px solid var(--line);border-radius:30px;padding:8px 13px;background:transparent;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.shadow-ai-mode.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.shadow-ai-messages{display:flex;flex-direction:column;gap:10px;max-height:290px;min-height:104px;overflow:auto;padding:14px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scroll-behavior:smooth}
+.shadow-ai-message{max-width:min(86%,760px);padding:11px 14px;border-radius:14px;line-height:1.55;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.shadow-ai-message.assistant{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-top-left-radius:5px}
+.shadow-ai-message.user{align-self:flex-end;background:var(--text);color:var(--bg);border-top-right-radius:5px}
+.shadow-ai-message.error{border-color:#b45353;color:#ff9292}
+.shadow-ai-typing{color:var(--muted);font-size:11px;padding:0 20px 8px;display:none}
+.shadow-ai-typing.show{display:block}
+.shadow-ai-prompts{display:flex;gap:7px;flex-wrap:wrap;padding:12px 20px 0}
+.shadow-ai-prompt{border:1px solid var(--line);border-radius:30px;padding:7px 11px;background:transparent;color:var(--muted);font-size:10px;cursor:pointer}
+.shadow-ai-prompt:hover{border-color:var(--text);color:var(--text)}
+.shadow-ai-compose{display:flex;gap:9px;padding:13px 20px 17px}
+.shadow-ai-compose input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:var(--bg);color:var(--text);outline:none}
+.shadow-ai-compose input:focus{border-color:var(--text)}
+.shadow-ai-send{width:46px;flex:0 0 46px;border:0;border-radius:12px;background:var(--text);color:var(--bg);cursor:pointer;font-size:15px}
+.shadow-ai-send:disabled{opacity:.45;cursor:not-allowed}
+.shadow-ai-foot{padding:0 20px 13px;color:var(--muted);font-size:10px}
+@media(max-width:600px){.shadow-ai-head{padding:15px 14px 10px}.shadow-ai-modes,.shadow-ai-prompts{padding-left:14px;padding-right:14px}.shadow-ai-messages{padding:12px 14px;max-height:260px}.shadow-ai-compose{padding:12px 14px 14px}.shadow-ai-foot{padding:0 14px 12px}.shadow-ai-message{max-width:94%}.shadow-ai-status{font-size:9px}}
+/* SHADOW AI compact launcher and dedicated chat page */
+.shadow-ai-launch{margin:0 0 24px;padding:19px 21px;position:relative;overflow:hidden}.shadow-ai-launch-main,.shadow-ai-chat-top{display:flex;align-items:center;justify-content:space-between;gap:14px}.shadow-ai-launch p{color:var(--muted);font-size:12px;margin:13px 0}.shadow-ai-launch-btn{display:inline-flex;align-items:center;gap:10px}.shadow-ai-workspace{height:min(76vh,760px);min-height:470px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,var(--panel2),var(--panel));box-shadow:var(--shadow)}.shadow-ai-chat-top{padding:17px 20px;border-bottom:1px solid var(--line)}.shadow-ai-chat-actions{display:flex;align-items:center;gap:12px}.shadow-ai-clear{padding:9px 12px;font-size:11px}.shadow-ai-workspace .shadow-ai-modes{padding:12px 20px;margin:0}.shadow-ai-workspace .shadow-ai-messages{flex:1;min-height:150px;max-height:none;border-top:1px solid var(--line);border-bottom:0;padding:18px 20px}.shadow-ai-workspace .shadow-ai-typing{padding:0 20px 8px}.shadow-ai-workspace .shadow-ai-prompts{padding:10px 20px 0}.shadow-ai-workspace .shadow-ai-compose{padding:13px 20px 12px}.shadow-ai-workspace .shadow-ai-foot{padding:0 20px 13px}
+@media(max-width:600px){.shadow-ai-launch{padding:16px}.shadow-ai-launch-main{align-items:flex-start}.shadow-ai-workspace{height:calc(100dvh - 205px);min-height:430px;border-radius:15px}.shadow-ai-chat-top{padding:13px 14px;align-items:flex-start}.shadow-ai-chat-actions{gap:7px;flex-direction:column;align-items:flex-end}.shadow-ai-clear{padding:8px 10px}.shadow-ai-workspace .shadow-ai-modes,.shadow-ai-workspace .shadow-ai-messages,.shadow-ai-workspace .shadow-ai-prompts{padding-left:13px;padding-right:13px}.shadow-ai-workspace .shadow-ai-compose{padding:11px 13px}.shadow-ai-workspace .shadow-ai-foot{padding:0 13px 11px}.shadow-ai-workspace .shadow-ai-message{max-width:96%}}
+
+
+/* SHADOW AI white button with a right-to-left rainbow glitter sweep */
+.shadow-ai-launch-btn{
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+ color:#080808!important;
+ background:linear-gradient(110deg,#fff,#aaa)!important;
+ border:1px solid rgba(255,255,255,.7)!important;
+ box-shadow:0 5px 20px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.8);
+ transition:transform .2s ease,box-shadow .2s ease;
+}
+body.light .shadow-ai-launch-btn{
+ color:#fff!important;
+ background:linear-gradient(110deg,#111,#555)!important;
+ border-color:rgba(0,0,0,.22)!important;
+}
+.shadow-ai-launch-btn::before{
+ content:"";
+ position:absolute;
+ z-index:-1;
+ top:-65%;
+ bottom:-65%;
+ left:-55%;
+ width:42%;
+ pointer-events:none;
+ opacity:0;
+ transform:skewX(-22deg);
+ background:linear-gradient(90deg,
+  transparent 0%,
+  rgba(255,55,105,.08) 12%,
+  rgba(255,80,80,.72) 25%,
+  rgba(255,190,65,.9) 38%,
+  rgba(255,245,115,.95) 48%,
+  rgba(65,220,150,.9) 59%,
+  rgba(65,175,255,.95) 70%,
+  rgba(155,100,255,.85) 82%,
+  rgba(255,90,205,.6) 91%,
+  transparent 100%);
+ filter:blur(5px);
+ animation:shadowAiRainbowSheen 3.8s ease-in-out infinite;
+}
+.shadow-ai-launch-btn::after{
+ content:"";
+ position:absolute;
+ z-index:1;
+ inset:0;
+ pointer-events:none;
+ opacity:0;
+ background:
+  radial-gradient(circle at 12% 35%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 28% 72%,#ff78bd 0 1px,transparent 2px),
+  radial-gradient(circle at 43% 24%,#ffe98a 0 1.2px,transparent 2px),
+  radial-gradient(circle at 59% 68%,#8ceaff 0 1px,transparent 2px),
+  radial-gradient(circle at 76% 30%,#b99aff 0 1px,transparent 2px),
+  radial-gradient(circle at 91% 65%,#fff 0 1px,transparent 2px);
+ background-size:100% 100%;
+ animation:shadowAiGlitter 3.8s ease-in-out infinite;
+}
+.shadow-ai-launch-btn>*{position:relative;z-index:2}
+.shadow-ai-launch-btn:hover{
+ transform:translateY(-1px);
+ box-shadow:0 7px 24px rgba(255,255,255,.2),0 0 18px rgba(145,110,255,.15);
+}
+.shadow-ai-launch-btn:active{transform:translateY(0) scale(.985)}
+@keyframes shadowAiRainbowSheen{
+ 0%{left:115%;opacity:0}
+ 8%{opacity:.95}
+ 48%{opacity:.9}
+ 72%{left:-55%;opacity:0}
+ 100%{left:-55%;opacity:0}
+}
+@keyframes shadowAiGlitter{
+ 0%,12%,72%,100%{opacity:0}
+ 28%,52%{opacity:.9}
+ 62%{opacity:.25}
+}
+@media(prefers-reduced-motion:reduce){
+ .shadow-ai-launch-btn::before,.shadow-ai-launch-btn::after{animation:none!important;display:none}
+ .shadow-ai-launch-btn:hover{transform:none}
+}
+
+
+/* SHADOW AI chat layout: keep all guidance and controls visible on small screens */
+.shadow-ai-workspace{
+ height:auto;
+ min-height:560px;
+ overflow:visible;
+}
+.shadow-ai-workspace .shadow-ai-messages{
+ flex:1 1 auto;
+ min-height:240px;
+ max-height:min(42vh,420px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+.shadow-ai-workspace .shadow-ai-foot{
+ flex:0 0 auto;
+ display:block;
+ min-height:0;
+ line-height:1.65;
+ white-space:normal;
+ overflow:visible;
+ overflow-wrap:anywhere;
+ padding-bottom:16px;
+}
+.shadow-ai-workspace .shadow-ai-prompts{
+ flex:0 0 auto;
+}
+.shadow-ai-workspace .shadow-ai-compose{
+ flex:0 0 auto;
+}
+@media(max-width:600px){
+ .shadow-ai-workspace{
+  height:auto;
+  min-height:560px;
+  max-height:none;
+  overflow:visible;
+ }
+ .shadow-ai-workspace .shadow-ai-messages{
+  min-height:230px;
+  max-height:38vh;
+  flex:1 1 230px;
+ }
+ .shadow-ai-workspace .shadow-ai-foot{
+  padding:0 13px 16px;
+  font-size:10px;
+  line-height:1.7;
+ }
+}
+@media(max-width:380px){
+ .shadow-ai-chat-top{gap:8px}
+ .shadow-ai-chat-top .shadow-ai-caption{max-width:175px;line-height:1.45}
+ .shadow-ai-chat-actions{flex-shrink:0}
+ .shadow-ai-clear{font-size:10px;white-space:nowrap}
+ .shadow-ai-workspace .shadow-ai-modes{flex-wrap:wrap}
+ .shadow-ai-workspace .shadow-ai-prompts{gap:6px}
+ .shadow-ai-prompt{white-space:normal;text-align:left;line-height:1.4}
+}
+
+
+/* RAINBOW GLITTER IDENTITY — website WhatsApp icon + SHADOW brand marks */
+.floating-whatsapp svg{
+  filter:drop-shadow(0 0 3px #ff4fd8) drop-shadow(0 0 6px #00e5ff);
+  animation:shadowWhatsAppRainbow 4.5s linear infinite;
+}
+.brand img,.top-brand img{
+  border:1px solid rgba(255,255,255,.5);
+  animation:shadowLogoRainbow 5s linear infinite;
+}
+@keyframes shadowWhatsAppRainbow{
+  0%{filter:drop-shadow(0 0 3px #ff4fd8) drop-shadow(0 0 6px #00e5ff)}
+  33%{filter:drop-shadow(0 0 4px #ffe45c) drop-shadow(0 0 7px #ff4fd8)}
+  66%{filter:drop-shadow(0 0 4px #58ffb0) drop-shadow(0 0 7px #8b5cff)}
+  100%{filter:drop-shadow(0 0 3px #ff4fd8) drop-shadow(0 0 6px #00e5ff)}
+}
+@keyframes shadowLogoRainbow{
+  0%,100%{box-shadow:0 0 9px #ff4fd866,0 0 17px #00e5ff44;border-color:#ff75d1}
+  25%{box-shadow:0 0 9px #ffe45c88,0 0 17px #ff4fd855;border-color:#ffe45c}
+  50%{box-shadow:0 0 9px #58ffb088,0 0 17px #00e5ff55;border-color:#58ffb0}
+  75%{box-shadow:0 0 9px #8b5cff88,0 0 17px #ff4fd855;border-color:#a78bfa}
+}
+@media(prefers-reduced-motion:reduce){
+  .floating-whatsapp svg,.brand img,.top-brand img{animation:none}
+}
+
+
+</style>
+</head>
+
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand">
+  <img src="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg" alt="SHADOW X MD">
+  <span>SHADOW<em>-XMD</em></span>
+ </div>
+ <div class="nav-label">WORKSPACE</div>
+ <div class="nav">
+  <button class="active" data-page="overview"><span class="ico"><i class="fa-solid fa-border-all"></i></span>Overview</button>
+  <button data-page="ai"><span class="ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>Ask SHADOW AI</button>
+  <button data-page="pairing"><span class="ico"><i class="fa-solid fa-link"></i></span>Device pairing</button>
+  <button data-page="settings"><span class="ico"><i class="fa-solid fa-gear"></i></span>Bot settings</button>
+  <button data-page="plugins"><span class="ico"><i class="fa-solid fa-puzzle-piece"></i></span>Plugin manager</button>
+  <button data-page="monitor"><span class="ico"><i class="fa-solid fa-chart-line"></i></span>Server monitor</button>
+  <button data-page="activity"><span class="ico"><i class="fa-solid fa-list"></i></span>Activity log</button>
+  <button data-page="notifications"><span class="ico"><i class="fa-regular fa-bell"></i></span>Notifications</button>
+ </div>
+ <div class="nav-label">RESOURCES</div>
+ <div class="nav">
+  <button data-page="features"><span class="ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>Features</button>
+  <button data-page="docs"><span class="ico"><i class="fa-solid fa-book"></i></span>Documentation</button>
+ </div>
+ <div class="side-bottom">
+  SHADOW X MD Control Center<br><span id="sideApi">Connecting to API…</span><br>
+  © <span id="year"></span> CAHEZTECH
+ </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+ <div>
+  <div class="top-brand">
+   <img src="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg" alt="SHADOW X MD">
+   <span>SHADOW<em>-XMD</em></span>
+  </div>
+  <h1 id="pageTitle">Overview</h1>
+  <p class="sub" id="pageSub">Your bot operations at a glance.</p>
+ </div>
+ <div class="top-actions">
+  <button class="icon-btn mobile-menu" onclick="toggleSidebar()" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="pill"><i class="pulse" id="apiDot"></i><span id="apiLabel">Checking API</span></div>
+  <button class="icon-btn" onclick="toggleTheme()" title="Toggle dark/light theme" aria-label="Toggle theme"><i id="themeIcon" class="fa-solid fa-sun"></i></button>
+  <button class="icon-btn" onclick="refreshAll()" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+ </div>
+</header>
+
+<section class="shadow-ai-launch card" id="shadow-ai-launch" aria-label="SHADOW AI">
+ <div class="shadow-ai-launch-main"><div class="shadow-ai-brand"><div class="shadow-ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div><div><div class="shadow-ai-name">SHADOW AI</div><div class="shadow-ai-caption">Your AI companion · Ready when you are</div></div></div><span class="shadow-ai-status" id="shadowAiStatus">Checking AI…</span></div>
+ <p>Need help, ideas or answers? Start a conversation with SHADOW AI.</p>
+ <button class="btn shadow-ai-launch-btn" type="button" onclick="nav('ai')"><i class="fa-solid fa-comments"></i> Ask SHADOW AI <i class="fa-solid fa-arrow-right"></i></button>
+</section>
+<section class="page shadow-ai-page" id="page-ai" aria-label="SHADOW AI chat">
+ <div class="shadow-ai-workspace">
+  <div class="shadow-ai-chat-top"><div class="shadow-ai-brand"><div class="shadow-ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div><div><div class="shadow-ai-name">SHADOW AI</div><div class="shadow-ai-caption">Ask anything. Get help with SHADOW-X-MD.</div></div></div><div class="shadow-ai-chat-actions"><span class="shadow-ai-status" id="shadowAiChatStatus">AI READY</span><button type="button" class="btn secondary shadow-ai-clear" onclick="clearAiChat()" title="Clear conversation"><i class="fa-solid fa-rotate-left"></i> New chat</button></div></div>
+  <div class="shadow-ai-modes" role="group" aria-label="AI mode"><button type="button" class="shadow-ai-mode active" id="shadowAiGeneral" onclick="setAiMode('general')">General AI</button><button type="button" class="shadow-ai-mode" id="shadowAiExpert" onclick="setAiMode('shadow')">SHADOW Expert</button></div>
+  <div class="shadow-ai-messages" id="shadowAiMessages" aria-live="polite" aria-label="Chat messages"><div class="shadow-ai-message assistant">Hey! I'm SHADOW AI. Ask me anything, or switch to SHADOW Expert for pairing help, commands and bot support. ✨</div></div>
+  <div class="shadow-ai-typing" id="shadowAiTyping">SHADOW AI is thinking…</div>
+  <div class="shadow-ai-prompts" id="shadowAiPrompts"><button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('How do I pair my WhatsApp?')">How do I pair?</button><button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Who created SHADOW-X-MD?')">Who created SHADOW?</button><button type="button" class="shadow-ai-prompt" onclick="aiQuickPrompt('Show me some cool things I can do.')">Show me cool things</button></div>
+  <form class="shadow-ai-compose" id="shadowAiForm" onsubmit="sendAiMessage(event)"><input id="shadowAiInput" type="text" maxlength="1500" autocomplete="off" placeholder="Message SHADOW AI…" aria-label="Message SHADOW AI"><button class="shadow-ai-send" id="shadowAiSend" type="submit" aria-label="Send message"><i class="fa-solid fa-arrow-up"></i></button></form>
+  <div class="shadow-ai-foot">Choose General AI for everyday questions or SHADOW Expert for bot-specific help. Don't share passwords, pairing codes or private keys.</div>
+ </div>
+</section>
+
+<section class="page active" id="page-overview">
+ <div class="grid stats">
+  <div class="card"><div class="stat-head">ACTIVE SESSIONS <i class="fa-solid fa-mobile-screen"></i></div><div class="stat-value" id="statSessions">—</div><div class="stat-foot">Currently connected devices</div></div>
+  <div class="card"><div class="stat-head">SERVER UPTIME <i class="fa-regular fa-clock"></i></div><div class="stat-value" id="statUptime">—</div><div class="stat-foot">Since the last restart</div></div>
+  <div class="card"><div class="stat-head">HEAP MEMORY <i class="fa-solid fa-memory"></i></div><div class="stat-value" id="statMemory">—</div><div class="stat-foot">Node.js heap usage</div></div>
+  <div class="card"><div class="stat-head">PENDING PAIRINGS <i class="fa-solid fa-link"></i></div><div class="stat-value" id="statPairing">—</div><div class="stat-foot">Pair requests in progress</div></div>
+ </div>
+ <div class="grid two">
+  <div class="card">
+   <div class="card-title"><h2>Quick connect</h2><span>WhatsApp linked devices</span></div>
+   <div class="field"><label for="phoneQuick">WHATSAPP PHONE NUMBER</label><input type="tel" id="phoneQuick" autocomplete="tel"></div>
+   <div class="pair-methods" role="group" aria-label="Pairing method">
+    <button type="button" class="pair-method active" id="pairQuickCodeMethod" onclick="setPairMethod('quick','code')">Pair with code</button>
+    <button type="button" class="pair-method" id="pairQuickQrMethod" onclick="setPairMethod('quick','qr')">Pair with QR</button>
+   </div>
+   <button class="btn" id="pairQuick" onclick="pairDevice()">Generate pairing code →</button>
+   <div id="pairFeedback" class="feedback" role="status"></div>
+   <div id="pairCode" class="pair-code">
+    <div id="pairCodeDetailsQuick"><div class="mini">Enter this code in WhatsApp → Linked devices → Link with phone number instead</div><strong id="codeValue">----</strong><button class="btn secondary" onclick="copyCode()">Copy code</button></div>
+    <div class="qr-pair-panel" id="pairQrPanelQuick" hidden>
+     <div class="qr-frame"><img id="pairQrQuick" class="qr-image" alt="Live WhatsApp pairing QR code"><img class="qr-logo" src="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg" alt="SHADOW logo"></div>
+     <div class="qr-brand">SHADOW X MD <span>·</span> CAHEZTECH</div>
+     <p class="mini" id="pairQrHintQuick">Open WhatsApp → Linked devices → Link a device, then scan this QR</p>
+    </div>
+   </div>
+   <div class="mini" style="margin-top:13px">Your phone number is used only to link and manage your session.</div>
+  </div>
+  <div class="card">
+   <div class="card-title"><h2>System status</h2><span>Live checks</span></div>
+   <div class="status-line"><span>API service</span><b class="tag" id="apiState">Checking</b></div>
+   <div class="status-line"><span>Bot process</span><b class="tag" id="botState">Checking</b></div>
+   <div class="status-line"><span>Runtime</span><b id="nodeVersion">—</b></div>
+   <div class="status-line"><span>Last checked</span><b id="lastChecked">—</b></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-pairing">
+ <div class="grid two">
+  <div class="card">
+   <div class="card-title"><h2>Link a WhatsApp device</h2><span>Secure pairing</span></div>
+   <div class="field"><label for="phoneFull">PHONE NUMBER</label><input type="tel" id="phoneFull" autocomplete="tel"></div>
+   <div class="pair-methods" role="group" aria-label="Pairing method">
+    <button type="button" class="pair-method active" id="pairFullCodeMethod" onclick="setPairMethod('full','code')">Pair with code</button>
+    <button type="button" class="pair-method" id="pairFullQrMethod" onclick="setPairMethod('full','qr')">Pair with QR</button>
+   </div>
+   <button class="btn" id="pairFull" onclick="pairDevice('full')">Generate pairing code →</button>
+   <div id="pairFeedbackFull" class="feedback" role="status"></div>
+   <div id="pairCodeFull" class="pair-code">
+    <div id="pairCodeDetailsFull"><div class="mini">Enter this code in WhatsApp → Linked devices → Link with phone number instead</div>
+     <strong id="codeValueFull">----</strong>
+     <button class="btn secondary" onclick="copyCode('full')">Copy code</button>
+    </div>
+    <div class="qr-pair-panel" id="pairQrPanelFull" hidden>
+     <div class="qr-frame"><img id="pairQr" class="qr-image" alt="Live WhatsApp pairing QR code"><img class="qr-logo" src="https://raw.githubusercontent.com/castro343/shadow-X-MD/main/thumbnail/image.jpg" alt="SHADOW logo"></div>
+     <div class="qr-brand">SHADOW X MD <span>·</span> CAHEZTECH</div>
+     <p class="mini" id="pairQrHintFull">Open WhatsApp → Linked devices → Link a device, then scan this QR</p>
+    </div>
+   </div>
+  </div>
+  <div class="card">
+   <div class="card-title"><h2>Current browser session</h2><span>Private to this browser</span></div>
+   <div class="status-line"><span>Saved number</span><b id="savedPhone">Not linked</b></div>
+   <div class="status-line"><span>Connection</span><b class="tag off" id="savedStatus">Unknown</b></div>
+   <button class="btn secondary" style="width:100%;margin-top:15px" onclick="checkSavedSession()">Check connection</button>
+   <button class="btn danger" style="width:100%;margin-top:9px" onclick="disconnectDevice()">Disconnect device</button>
+   <p class="mini" style="margin-top:12px">The dashboard never lists other users' phone numbers.</p>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-settings">
+ <div class="card">
+  <div class="card-title"><h2>Bot behaviour</h2><span id="settingsFor">Link a device first</span></div>
+  <div id="settingsNotice" class="feedback"></div>
+  <div id="settingsList"><p class="mini">Pair your device in this browser, then load your settings here.</p></div>
+  <div class="field"><label for="prefix">COMMAND PREFIX</label><input id="prefix" maxlength="4" value="." placeholder="."></div>
+  <div class="row"><button class="btn" onclick="saveSettings()">Save settings</button><button class="btn secondary" onclick="loadSettings()">Reload</button></div>
+  <p class="mini" style="margin-top:12px">Settings are saved to the linked account using your private dashboard access token.</p>
+ </div>
+</section>
+
+<section class="page" id="page-plugins">
+ <div class="card">
+  <div class="card-title"><h2>Plugin manager</h2><button class="btn secondary" onclick="loadPlugins()">Refresh plugins</button></div>
+  <div class="search-wrap"><input class="search-input" id="pluginSearch" placeholder="Search plugins..." oninput="filterPlugins()"></div>
+  <div id="pluginList" class="grid"><p class="mini">Load plugins from your bot server.</p></div>
+  <p class="mini" style="margin-top:15px">Plugin management requires the backend plugin API to be enabled.</p>
+ </div>
+</section>
+
+<section class="page" id="page-monitor">
+ <div class="grid two">
+  <div class="card">
+   <div class="card-title"><h2>Resource monitor</h2><span>Live process data</span></div>
+   <div class="status-line"><span>Heap used</span><b id="heapText">—</b></div>
+   <div class="bar"><i id="heapBar"></i></div>
+   <div class="status-line"><span>Heap allocated</span><b id="heapTotal">—</b></div>
+   <div class="status-line"><span>Resident memory (RSS)</span><b id="rssText">—</b></div>
+   <div class="status-line"><span>CPU usage</span><b id="cpuText">Not provided</b></div>
+   <div class="status-line"><span>Node.js version</span><b id="nodeText">—</b></div>
+  </div>
+  <div class="card">
+   <div class="card-title"><h2>Service health</h2><span>API health endpoint</span></div>
+   <div class="status-line"><span>Health</span><b class="tag" id="healthTag">Waiting</b></div>
+   <div class="status-line"><span>Active sessions</span><b id="healthSessions">—</b></div>
+   <div class="status-line"><span>Pending pairings</span><b id="healthPairings">—</b></div>
+   <div class="status-line"><span>Uptime</span><b id="healthUptime">—</b></div>
+   <button class="btn secondary" style="width:100%;margin-top:15px" onclick="fetchHealth()">Run health check</button>
+  </div>
+ </div>
+ <div class="grid health-metrics">
+  <div class="card health-metric"><div class="stat-head">LAST RESTART <i class="fa-regular fa-calendar"></i></div><div class="stat-value" id="healthStarted">—</div><div class="stat-foot">Current process start time</div></div>
+  <div class="card health-metric"><div class="stat-head">RECONNECTING <i class="fa-solid fa-rotate"></i></div><div class="stat-value" id="healthReconnecting">—</div><div class="stat-foot">Sessions waiting to retry</div></div>
+  <div class="card health-metric"><div class="stat-head">RECONNECT ATTEMPTS <i class="fa-solid fa-arrows-rotate"></i></div><div class="stat-value" id="healthAttempts">—</div><div class="stat-foot">Attempts since this restart</div></div>
+  <div class="card health-metric"><div class="stat-head">COMMANDS RECEIVED <i class="fa-solid fa-terminal"></i></div><div class="stat-value" id="healthCommands">—</div><div class="stat-foot" id="healthLastCommand">No command recorded yet</div></div>
+ </div>
+ <p class="mini" style="margin-top:15px">Live metrics reset when the Node.js process restarts. No WhatsApp session data is changed by this monitor.</p>
+</section>
+
+<section class="page" id="page-activity">
+ <div class="card">
+  <div class="card-title"><h2>Recent dashboard activity</h2><button class="btn secondary" onclick="clearActivity()">Clear history</button></div>
+  <div id="activityList" class="activity"></div>
+  <p class="mini" style="margin-top:15px">Activity is stored locally in this browser.</p>
+ </div>
+</section>
+
+<section class="page" id="page-notifications">
+ <div class="card">
+  <div class="card-title"><h2>SHADOW PULSE</h2><span>Notifications beyond the dashboard</span></div>
+  <p class="mini">Get bot alerts and playful check-ins on this device, even when SHADOW is closed. Pair your WhatsApp account in this browser first.</p>
+  <div class="status-line"><span>Push support</span><b class="tag" id="pushSupportState">Checking…</b></div>
+  <div class="status-line"><span>Permission</span><b class="tag" id="pushPermissionState">Unknown</b></div>
+  <div class="status-line"><span>This browser</span><b id="pushSubscriptionState">Not enabled</b></div>
+  <div class="row" style="margin-top:15px;flex-wrap:wrap">
+   <button class="btn" id="pushEnableButton" onclick="enablePushNotifications()">Enable notifications</button>
+   <button class="btn secondary" id="pushTestButton" onclick="sendPushTest()" disabled>Send test</button>
+   <button class="btn danger" id="pushDisableButton" onclick="disablePushNotifications()" disabled>Disable on this device</button>
+  </div>
+  <div id="pushFeedback" class="feedback" role="status"></div>
+  <div class="card-title" style="margin-top:24px"><h2>Notification preferences</h2><span>Saved to your account</span></div>
+  <div id="pushPreferenceList">
+   <div class="setting"><div><b>Funny check-ins</b><small>“Don't you miss me, buddy?” and other SHADOW messages.</small></div><label class="switch"><input type="checkbox" data-push-pref="funny" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+   <div class="setting"><div><b>Bot status</b><small>Connected, disconnected and recovery alerts.</small></div><label class="switch"><input type="checkbox" data-push-pref="botStatus" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+   <div class="setting"><div><b>Updates</b><small>New features, releases and test notifications.</small></div><label class="switch"><input type="checkbox" data-push-pref="updates" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+   <div class="setting"><div><b>Security alerts</b><small>Important account and device notices.</small></div><label class="switch"><input type="checkbox" data-push-pref="security" checked onchange="savePushPreferences()"><span class="slider"></span></label></div>
+  </div>
+  <p class="mini" style="margin-top:12px">Funny reminders are scheduled after 3, 12 and 24 hours. Returning to SHADOW resets the reminders. If your phone is offline, the push service may queue the notification until it reconnects.</p>
+ </div>
+ <div class="card">
+  <div class="card-title"><h2>Dashboard notification history</h2><button class="btn secondary" onclick="clearNotifications()">Clear all</button></div>
+  <div id="notificationList" class="notification-list"></div>
+ </div>
+</section>
+
+<section class="page" id="page-features">
+ <div class="section-head"><div><h2>SHADOW X MD features</h2><p>Tools available through the WhatsApp bot.</p></div></div>
+ <div class="grid feature-grid">
+  <div class="card feature"><i class="fa-solid fa-wand-magic-sparkles"></i><h3>AI & creation</h3><p>AI assistants and creative utilities available through supported bot commands.</p></div>
+  <div class="card feature"><i class="fa-solid fa-photo-film"></i><h3>Media utilities</h3><p>Media search, download and sticker tools, depending on plugin availability.</p></div>
+  <div class="card feature"><i class="fa-solid fa-users"></i><h3>Group management</h3><p>Moderation, member tools and group automation features.</p></div>
+  <div class="card feature"><i class="fa-solid fa-bullhorn"></i><h3>Channel tools</h3><p>Channel reactions and supported channel automation.</p></div>
+  <div class="card feature"><i class="fa-solid fa-gears"></i><h3>Chat automation</h3><p>Autoread, typing indicators, recording indicators and other configurable behaviours.</p></div>
+  <div class="card feature"><i class="fa-solid fa-terminal"></i><h3>Owner tools</h3><p>Owner commands and maintenance features configured in the bot repository.</p></div>
+ </div>
+</section>
+
+<section class="page" id="page-docs">
+ <div class="card">
+  <div class="card-title"><h2>Getting started</h2><span>Quick guide</span></div>
+  <ol style="padding-left:20px;line-height:2.1;color:var(--muted)">
+   <li>Enter your WhatsApp number with the correct country selected.</li>
+   <li>Generate a pairing code and wait for it to appear.</li>
+   <li>Open WhatsApp on your phone.</li>
+   <li>Go to <b>Linked devices → Link a device → Link with phone number instead</b>.</li>
+   <li>Enter the code shown by SHADOW X MD.</li>
+   <li>Keep the original browser if you want to manage settings or disconnect later.</li>
+  </ol>
+  <div class="card-title" style="margin-top:25px"><h2>Dashboard API</h2><span>Current routes</span></div>
+  <div class="codeblock">
+   GET /api/stats<br>GET /api/health<br>GET /api/status?phoneNumber=…<br>
+   POST /api/pair<br>POST /api/disconnect<br>
+   GET /api/settings?phoneNumber=…<br>POST /api/settings<br>
+   GET /api/plugins<br>POST /api/plugins/toggle
+  </div>
+  <p class="mini" style="margin-top:13px">Private account routes require the dashboard access token issued during first pairing.</p>
+ </div>
+</section>
+
+<footer class="support-footer" id="support-footer">
+ <div class="support-heading"><i class="fa-solid fa-headset"></i> SHADOW X MD SUPPORT & COMMUNITY</div>
+ <div class="social-links">
+  <a class="social-link" href="https://whatsapp.com/channel/0029Vb9e130F6sn68hFZQN3x" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp Channel</span></a>
+  <a class="social-link" href="https://github.com/castro343/shadow-X-MD" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i><span>GitHub Repository</span></a>
+ </div>
+ <p class="social-note">Follow SHADOW X MD for updates, announcements, support and project releases.</p>
+ <div class="copyright-footer">
+  <span>© <span id="yearFooter"></span> SHADOW X MD · Created & published by CAHEZTECH</span>
+  <span>Control Center · Secure session management</span>
+ </div>
+</footer>
+</main>
+</div>
+
+<!-- FLOATING WHATSAPP SUPPORT BUTTON -->
+<a
+ href="https://whatsapp.com/channel/0029Vb9e130F6sn68hFZQN3x"
+ class="floating-whatsapp"
+ target="_blank"
+ rel="noopener noreferrer"
+ aria-label="Contact SHADOW X MD Support"
+ title="Contact SHADOW X MD Support"
+>
+ <svg viewBox="0 0 32 32" aria-hidden="true">
+  <path fill="currentColor" d="M16 .5C7.45.5.5 7.45.5 16c0 2.73.72 5.4 2.08 7.75L.5 31.5l7.95-2.08A15.4 15.4 0 0 0 16 31.5c8.55 0 15.5-6.95 15.5-15.5S24.55.5 16 .5Zm0 28.3c-2.35 0-4.65-.63-6.65-1.83l-.48-.28-4.72 1.24 1.26-4.6-.31-.5A12.76 12.76 0 1 1 16 28.8Zm7-9.55c-.38-.19-2.2-1.08-2.54-1.2-.34-.13-.59-.19-.84.19-.25.38-.97 1.2-1.19 1.45-.22.25-.44.28-.81.09-.38-.19-1.6-.59-3.05-1.88-1.13-1-1.89-2.24-2.11-2.62-.22-.38-.02-.58.17-.77.17-.17.38-.44.56-.66.19-.22.25-.38.38-.63.13-.25.06-.47-.03-.66-.09-.19-.84-2.02-1.15-2.77-.3-.72-.61-.62-.84-.63h-.72c-.25 0-.66.09-1 .47s-1.31 1.28-1.31 3.11 1.34 3.61 1.53 3.86c.19.25 2.63 4.02 6.37 5.64.89.38 1.59.61 2.13.78.89.28 1.7.24 2.34.15.71-.11 2.2-.9 2.52-1.77.31-.88.31-1.63.22-1.78-.09-.16-.34-.25-.72-.44Z"/>
+ </svg>
+ <span>Contact Support</span>
+</a>
+
+<div class="toast" id="toast" role="status"></div>
+
+<!-- SHADOW PULSE first-visit notification invitation -->
+<div class="pulse-welcome-backdrop" id="pulseWelcome" aria-hidden="true">
+ <section class="pulse-welcome" role="dialog" aria-modal="true" aria-labelledby="pulseWelcomeTitle" aria-describedby="pulseWelcomeDescription">
+  <button class="pulse-welcome-close" type="button" onclick="closePulseWelcome('later')" aria-label="Close notification invitation"><i class="fa-solid fa-xmark"></i></button>
+  <div class="pulse-welcome-icon"><i class="fa-regular fa-bell"></i></div>
+  <div class="pulse-welcome-kicker">INTRODUCING SHADOW PULSE</div>
+  <h2 id="pulseWelcomeTitle">Stay in the loop.</h2>
+  <p id="pulseWelcomeDescription">Don't miss important bot alerts. SHADOW can send you updates and a few cheeky check-ins, even when this dashboard is closed.</p>
+  <div class="pulse-welcome-points">
+   <span><i class="fa-solid fa-signal"></i> Bot status alerts</span>
+   <span><i class="fa-solid fa-shield-halved"></i> Security notices</span>
+   <span><i class="fa-solid fa-wand-magic-sparkles"></i> Feature updates</span>
+   <span><i class="fa-regular fa-face-smile"></i> Funny reminders</span>
+  </div>
+  <div class="pulse-welcome-actions">
+   <button class="btn" id="pulseWelcomeEnable" type="button" onclick="enablePulseFromWelcome()"><i class="fa-regular fa-bell"></i> Enable notifications</button>
+   <button class="pulse-welcome-later" type="button" onclick="closePulseWelcome('later')">Maybe later</button>
+  </div>
+  <p class="pulse-welcome-note" id="pulseWelcomeFeedback" aria-live="polite">You can change notification preferences any time in SHADOW PULSE.</p>
+ </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.1/build/js/intlTelInput.min.js"></script>
+<script>
+const AU=(window.SHADOW_XMD_API_URL||'https://shadow-x-md-b6ya.onrender.com').replace(/\/+$/,'');
+const $=id=>document.getElementById(id);
+let phoneInputs={},currentCode='',currentPhone='',pluginsCache=[],pairingExpiryInterval=null,pairQrPollInterval=null;
+const pairMethods={quick:'code',full:'code'};
+
+const tokenKey=p=>`shadow-x-md-control-${p}`;
+const tokenFor=p=>localStorage.getItem(tokenKey(p))||'';
+
+const titles={
+ overview:['Overview','Your bot operations at a glance.'],
+ ai:['SHADOW AI','Your AI companion is ready for a conversation.'],
+ pairing:['Device pairing','Link and manage your WhatsApp device.'],
+ settings:['Bot settings','Configure the behaviours of your linked bot.'],
+ plugins:['Plugin manager','View and manage installed bot plugins.'],
+ monitor:['Server monitor','Live health and resource information.'],
+ activity:['Activity log','Recent actions from this browser.'],
+ notifications:['Notifications','Dashboard alerts and updates.'],
+ features:['Features','Explore SHADOW X MD capabilities.'],
+ docs:['Documentation','Pairing instructions and API reference.']
+};
+
+function nav(page){
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));
+ document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
+ $('pageTitle').textContent=titles[page][0];
+ $('pageSub').textContent=titles[page][1];
+ $('shadow-ai-launch').style.display=page==='ai'?'none':'';
+ $('support-footer')?.style.setProperty('display',page==='ai'?'none':'');
+ $('sidebar').classList.remove('open');
+ if(page==='settings')loadSettings();
+ if(page==='pairing')checkSavedSession();
+ if(page==='monitor')fetchHealth();
+ if(page==='plugins')loadPlugins();
+ if(page==='notifications'){renderNotifications();initShadowPush();}
+}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
+function toggleSidebar(){$('sidebar').classList.toggle('open')}
+
+/* THEME */
+function applyTheme(theme){
+ document.body.classList.toggle('light',theme==='light');
+ $('themeIcon').className=theme==='light'?'fa-solid fa-moon':'fa-solid fa-sun';
+ localStorage.setItem('shadow-x-md-theme',theme);
+}
+function toggleTheme(){
+ const next=document.body.classList.contains('light')?'dark':'light';
+ applyTheme(next);
+ toast(next==='light'?'Light theme enabled':'Dark theme enabled');
+ activity('Changed dashboard appearance to '+next+' mode');
+}
+
+/* TOASTS + NOTIFICATIONS */
+function toast(msg){
+ const t=$('toast');t.textContent=msg;t.classList.add('show');
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+function notify(msg){
+ let a=[];
+ try{a=JSON.parse(localStorage.getItem('shadow-x-md-notifications')||'[]')}catch{}
+ a.unshift({msg,time:new Date().toLocaleString()});
+ localStorage.setItem('shadow-x-md-notifications',JSON.stringify(a.slice(0,30)));
+}
+function renderNotifications(){
+ let a=[];
+ try{a=JSON.parse(localStorage.getItem('shadow-x-md-notifications')||'[]')}catch{}
+ $('notificationList').innerHTML=a.length?a.map(x=>
+  `<div class="notification">${escapeHtml(x.msg)}<small style="display:block;color:var(--muted);margin-top:5px">${escapeHtml(x.time)}</small></div>`
+ ).join(''):'<p class="mini">No notifications yet.</p>';
+}
+function clearNotifications(){
+ localStorage.removeItem('shadow-x-md-notifications');renderNotifications();toast('Notifications cleared');
+}
+
+
+/* SHADOW PULSE — first-visit welcome */
+async function savePulseWelcomeChoice(choice,phone=localStorage.getItem('shadow-x-md-last-phone')||''){
+ if(!phone||!tokenFor(phone)||!['later','enabled'].includes(choice))return false;
+ try{
+  await api('/api/push/welcome',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,choice})});
+  return true;
+ }catch(error){console.warn('[SHADOW PULSE] Could not sync welcome choice:',error.message);return false}
+}
+async function syncPulseWelcomeChoice(phone=localStorage.getItem('shadow-x-md-last-phone')||''){
+ if(!phone||!tokenFor(phone))return null;
+ const localChoice=localStorage.getItem('shadow-pulse-welcome-choice');
+ if(localChoice==='later')await savePulseWelcomeChoice('later',phone);
+ try{
+  const state=await api('/api/push/welcome?phoneNumber='+encodeURIComponent(phone),{headers:{'Authorization':'Bearer '+tokenFor(phone)}});
+  if(state.choice)localStorage.setItem('shadow-pulse-welcome-choice',state.choice);
+  return state.choice||null;
+ }catch(error){console.warn('[SHADOW PULSE] Could not sync account welcome state:',error.message);return null}
+}
+function closePulseWelcome(choice='later'){
+ const modal=$('pulseWelcome');if(!modal)return;
+ modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
+ if(choice==='later'){
+  localStorage.setItem('shadow-pulse-welcome-choice','later');
+  savePulseWelcomeChoice('later');
+ }
+ if(choice==='enabled'){
+  localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+  savePulseWelcomeChoice('enabled');
+ }
+}
+async function showPulseWelcome(force=false){
+ const modal=$('pulseWelcome');if(!modal)return;
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(phone&&tokenFor(phone)){
+  const accountChoice=await syncPulseWelcomeChoice(phone);
+  if(accountChoice)return;
+ }else if(!force&&localStorage.getItem('shadow-pulse-welcome-choice'))return;
+ try{
+  if('serviceWorker' in navigator&&'PushManager' in window){
+   const reg=shadowPushRegistration||await navigator.serviceWorker.getRegistration('/');
+   if(reg&&await reg.pushManager.getSubscription()){
+    localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+    if(phone&&tokenFor(phone))await savePulseWelcomeChoice('enabled',phone);
+    return;
+   }
+  }
+ }catch{}
+ modal.classList.add('show');modal.setAttribute('aria-hidden','false');
+}
+async function enablePulseFromWelcome(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)){
+  localStorage.setItem('shadow-pulse-welcome-pending','1');
+  closePulseWelcome('pending');
+  nav('pairing');
+  toast('Link your WhatsApp device first, then SHADOW PULSE will be ready.');
+  return;
+ }
+ $('pulseWelcomeEnable').disabled=true;
+ $('pulseWelcomeFeedback').textContent='Setting up secure notifications…';
+ await enablePushNotifications();
+ $('pulseWelcomeEnable').disabled=false;
+}
+
+/* SHADOW PULSE — browser push */
+let shadowPushRegistration=null,shadowPushConfig=null,pushSeenTimer=null;
+function base64UrlToBytes(value){
+ const padding='='.repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from([...raw].map(ch=>ch.charCodeAt(0)));
+}
+async function initShadowPush(){
+ try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){
+   $('pushSupportState').textContent='Not supported';$('pushSupportState').className='tag off';return;
+  }
+  shadowPushConfig=await api('/api/push/config');
+  if(!shadowPushConfig.enabled){
+   $('pushSupportState').textContent='Server setup pending';$('pushSupportState').className='tag off';
+   feedback('pushFeedback','Push delivery is waiting for server configuration.','info');return;
+  }
+  shadowPushRegistration=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+  await navigator.serviceWorker.ready;
+  $('pushSupportState').textContent='Available';$('pushSupportState').className='tag status-online';
+  $('pushPermissionState').textContent=Notification.permission;
+  const current=await shadowPushRegistration.pushManager.getSubscription();
+  $('pushSubscriptionState').textContent=current?'Enabled on this browser':'Not enabled on this browser';
+  $('pushTestButton').disabled=!current;$('pushDisableButton').disabled=!current;
+  $('pushEnableButton').textContent=current?'Notifications enabled':'Enable notifications';
+  await loadPushPreferences();await recordPushSeen();
+ }catch(error){
+  $('pushSupportState').textContent='Unavailable';$('pushSupportState').className='tag off';
+  feedback('pushFeedback',error.message,'error');
+ }
+}
+async function loadPushPreferences(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone))return;
+ try{
+  const d=await api('/api/push/settings?phoneNumber='+encodeURIComponent(phone),{headers:{'Authorization':'Bearer '+tokenFor(phone)}});
+  const prefs=d.preferences||{};
+  document.querySelectorAll('[data-push-pref]').forEach(el=>{el.checked=prefs[el.dataset.pushPref]!==false});
+  $('pushSubscriptionState').textContent=d.subscriptionCount?String(d.subscriptionCount)+' browser/device subscription(s) saved':'Not enabled on this browser';
+ }catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function enablePushNotifications(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)){feedback('pushFeedback','Pair your WhatsApp account in this browser first.','error');return}
+ if(!shadowPushConfig)await initShadowPush();
+ if(!shadowPushConfig||!shadowPushConfig.enabled){feedback('pushFeedback','Push notifications are not configured on the server yet.','error');return}
+ try{
+  const permission=await Notification.requestPermission();$('pushPermissionState').textContent=permission;
+  if(permission!=='granted')throw Error('Notification permission was not granted. Enable it in your browser site settings.');
+  shadowPushRegistration=shadowPushRegistration||await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+  const existing=await shadowPushRegistration.pushManager.getSubscription();
+  const subscription=existing||await shadowPushRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(shadowPushConfig.publicKey)});
+  const preferences={};document.querySelectorAll('[data-push-pref]').forEach(el=>preferences[el.dataset.pushPref]=el.checked);
+  await api('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,subscription:subscription.toJSON(),preferences})});
+  await recordPushSeen();$('pushSubscriptionState').textContent='Enabled on this browser';
+  $('pushTestButton').disabled=false;$('pushDisableButton').disabled=false;$('pushEnableButton').textContent='Notifications enabled';
+  feedback('pushFeedback','SHADOW PULSE is enabled on this device. Try the test notification!','success');
+  localStorage.setItem('shadow-pulse-welcome-choice','enabled');
+  await savePulseWelcomeChoice('enabled',phone);
+  closePulseWelcome('enabled');localStorage.removeItem('shadow-pulse-welcome-pending');
+ }catch(error){feedback('pushFeedback',error.message,'error');if($('pulseWelcome')?.classList.contains('show'))$('pulseWelcomeFeedback').textContent=error.message}
+}
+async function savePushPreferences(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)){feedback('pushFeedback','Pair your WhatsApp account first.','error');return}
+ const preferences={};document.querySelectorAll('[data-push-pref]').forEach(el=>preferences[el.dataset.pushPref]=el.checked);
+ try{await api('/api/push/preferences',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,preferences})});feedback('pushFeedback','Notification preferences saved.','success')}
+ catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function sendPushTest(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';if(!phone||!tokenFor(phone))return;
+ try{await api('/api/push/test',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone})});feedback('pushFeedback','Test notification sent. Check your notification shade!','success')}
+ catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function disablePushNotifications(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)||!shadowPushRegistration)return;
+ try{
+  const subscription=await shadowPushRegistration.pushManager.getSubscription();
+  if(subscription){await api('/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone,endpoint:subscription.endpoint})});await subscription.unsubscribe()}
+  $('pushSubscriptionState').textContent='Disabled on this browser';$('pushTestButton').disabled=true;$('pushDisableButton').disabled=true;$('pushEnableButton').textContent='Enable notifications';
+  feedback('pushFeedback','Notifications disabled on this browser.','success');
+ }catch(error){feedback('pushFeedback',error.message,'error')}
+}
+async function recordPushSeen(){
+ const phone=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!phone||!tokenFor(phone)||document.visibilityState!=='visible')return;
+ try{await api('/api/push/seen',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(phone)},body:JSON.stringify({phoneNumber:phone})})}catch{}
+}
+function startPushPresenceTracking(){
+ if(pushSeenTimer)clearInterval(pushSeenTimer);
+ recordPushSeen();pushSeenTimer=setInterval(recordPushSeen,5*60*1000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recordPushSeen()});
+ window.addEventListener('focus',recordPushSeen);
+}
+
+/* ACTIVITY */
+function activity(msg){
+ let a=[];
+ try{a=JSON.parse(localStorage.getItem('shadow-x-md-activity')||'[]')}catch{}
+ a.unshift({msg,time:new Date().toLocaleString()});
+ localStorage.setItem('shadow-x-md-activity',JSON.stringify(a.slice(0,30)));
+ renderActivity();notify(msg);
+}
+function renderActivity(){
+ let a=[];
+ try{a=JSON.parse(localStorage.getItem('shadow-x-md-activity')||'[]')}catch{}
+ $('activityList').innerHTML=a.length
+ ?a.map(x=>`<div class="activity-item"><span style="color:var(--accent)">●</span><div>${escapeHtml(x.msg)}<small>${escapeHtml(x.time)}</small></div></div>`).join('')
+ :'<p class="mini">No activity recorded yet.</p>';
+}
+function clearActivity(){
+ localStorage.removeItem('shadow-x-md-activity');renderActivity();toast('Activity history cleared');
+}
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function feedback(id,msg,type='info'){
+ const e=$(id);e.textContent=msg;e.className='feedback show '+type;
+}
+
+/* API */
+async function api(path,opts={}){
+ const r=await fetch(AU+path,{
+  ...opts,
+  headers:{'ngrok-skip-browser-warning':'true',...(opts.headers||{})},
+  signal:opts.signal||AbortSignal.timeout(15000)
+ });
+ let d;
+ try{d=await r.json()}catch{throw Error('Server returned an unreadable response.')}
+ if(!r.ok)throw Error(d.error||d.message||`Request failed (${r.status})`);
+ return d;
+}
+function fmtUptime(n){
+ n=Math.max(0,Math.floor(Number(n)||0));
+ let d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60);
+ return d?`${d}d ${h}h`:`${h}h ${m}m`;
+}
+
+
+/* SHADOW AI */
+let shadowAiMode='general';
+let shadowAiHistory=[];
+let shadowAiBusy=false;
+function setAiMode(mode){
+ shadowAiMode=mode==='shadow'?'shadow':'general';
+ $('shadowAiGeneral').classList.toggle('active',shadowAiMode==='general');
+ $('shadowAiExpert').classList.toggle('active',shadowAiMode==='shadow');
+ $('shadowAiInput').placeholder=shadowAiMode==='shadow'?'Ask about pairing, commands or SHADOW…':'Ask me anything…';
+}
+function renderAiMessages(){
+ const host=$('shadowAiMessages');
+ host.innerHTML=shadowAiHistory.map(item=>'<div class="shadow-ai-message '+(item.role==='user'?'user':'assistant')+(item.error?' error':'')+'">'+escapeHtml(item.content)+'</div>').join('');
+ host.scrollTop=host.scrollHeight;
+}
+function aiQuickPrompt(message){
+ setAiMode(/pair|created|shadow|command|bot/i.test(message)?'shadow':'general');
+ $('shadowAiInput').value=message;
+ $('shadowAiInput').focus();
+ $('shadowAiForm').requestSubmit();
+}
+function clearAiChat(){
+ shadowAiHistory=[];
+ renderAiMessages();
+ shadowAiHistory.push({role:'assistant',content:'Chat cleared. What would you like to explore next?'});
+ renderAiMessages();
+}
+async function checkShadowAiStatus(){
+ try{
+  const status=await api('/api/ai/status');
+  const label=status.available?'AI READY':'AI SETUP IN PROGRESS';
+  $('shadowAiStatus').textContent=label;
+  $('shadowAiChatStatus').textContent=label;
+  $('shadowAiStatus').style.color=status.available?'var(--good)':'var(--muted)';
+  $('shadowAiChatStatus').style.color=status.available?'var(--good)':'var(--muted)';
+  $('shadowAiInput').disabled=!status.available;
+  $('shadowAiSend').disabled=!status.available;
+  if(!status.available)$('shadowAiInput').placeholder='SHADOW AI is being prepared…';
+ }catch{
+  $('shadowAiStatus').textContent='AI STATUS UNKNOWN';
+  $('shadowAiChatStatus').textContent='AI STATUS UNKNOWN';
+ }
+}
+async function sendAiMessage(event){
+ if(event)event.preventDefault();
+ if(shadowAiBusy)return;
+ const input=$('shadowAiInput');
+ const message=input.value.trim();
+ if(!message)return;
+ if(message.length>1500){toast('Please keep your message under 1,500 characters.');return}
+ shadowAiHistory.push({role:'user',content:message});
+ shadowAiHistory=shadowAiHistory.slice(-12);
+ input.value='';
+ renderAiMessages();
+ shadowAiBusy=true;$('shadowAiSend').disabled=true;$('shadowAiTyping').classList.add('show');
+ try{
+  const result=await api('/api/ai/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({mode:shadowAiMode,message,history:shadowAiHistory.slice(0,-1)})
+  });
+  shadowAiHistory.push({role:'assistant',content:result.reply});
+ }catch(error){
+  shadowAiHistory.push({role:'assistant',content:error.message||'SHADOW AI is temporarily unavailable. Please try again.',error:true});
+ }finally{
+  shadowAiBusy=false;$('shadowAiSend').disabled=false;$('shadowAiTyping').classList.remove('show');
+  renderAiMessages();
+  if(!$('shadowAiInput').disabled)$('shadowAiInput').focus();
+ }
+}
+
+/* DASHBOARD */
+async function refreshAll(){
+ try{
+  const d=await api('/api/stats');
+  $('apiLabel').textContent='API Online';$('apiState').textContent='Online';$('apiState').className='tag status-online';
+  $('botState').textContent='Running';$('botState').className='tag status-online';
+  $('apiDot').style.background='var(--good)';$('sideApi').textContent='API connected';
+  $('statSessions').textContent=(d.sessions??d.connected??0)+(d.capacity?` / ${d.capacity}`:'');
+  $('statUptime').textContent=fmtUptime(d.uptime);
+  $('statMemory').textContent=d.memory!=null?d.memory+' MB':'—';
+  $('statPairing').textContent=d.pairing??'—';
+  $('nodeVersion').textContent=d.nodeVersion||d.node||'Node.js';
+  $('lastChecked').textContent=new Date().toLocaleTimeString();
+  if(d.rss!=null)$('rssText').textContent=d.rss+' MB';
+  if(d.memory!=null)$('heapText').textContent=d.memory+' MB';
+  if(d.cpu!=null)$('cpuText').textContent=d.cpu+'%';
+  if(d.nodeVersion||d.node)$('nodeText').textContent=d.nodeVersion||d.node;
+  await fetchHealth(false);
+ }catch(e){
+  $('apiLabel').textContent='API Offline';$('apiState').textContent='Offline';$('apiState').className='tag off';
+  $('botState').textContent='Unavailable';$('botState').className='tag off';
+  $('apiDot').style.background='var(--bad)';$('sideApi').textContent='API unavailable';
+  $('lastChecked').textContent=new Date().toLocaleTimeString();
+  console.warn(e);
+ }
+}
+async function fetchHealth(show=true){
+ try{
+  const d=await api('/api/health');
+  $('healthTag').textContent=d.status||'Healthy';$('healthTag').className='tag status-health';
+  $('healthSessions').textContent=d.connections?`${d.connections.active} / ${d.connections.capacity}`:'—';
+  $('healthPairings').textContent=d.connections?.pairing??'—';
+  $('healthUptime').textContent=fmtUptime(d.uptime);
+  $('healthStarted').textContent=d.processStartedAt?new Date(d.processStartedAt).toLocaleString():'—';
+  $('healthReconnecting').textContent=d.reconnecting??d.connections?.reconnecting??0;
+  $('healthAttempts').textContent=d.reconnectAttempts??0;
+  $('healthCommands').textContent=d.commandsReceived??0;
+  $('healthLastCommand').textContent=d.lastCommandAt?'Last: '+new Date(d.lastCommandAt).toLocaleTimeString():'No command recorded yet';
+  if(d.memory){
+   $('heapText').textContent=d.memory.heapUsed+' MB';
+   $('heapTotal').textContent=d.memory.heapTotal+' MB';
+   $('rssText').textContent=d.memory.rss+' MB';
+   $('nodeText').textContent=d.runtime?.node||'—';
+   let pct=d.memory.heapTotal?Math.min(100,d.memory.heapUsed/d.memory.heapTotal*100):0;
+   $('heapBar').style.width=pct+'%';
+  }
+  if(d.cpu!=null)$('cpuText').textContent=d.cpu+'%';
+  if(show)toast('Health check completed');
+ }catch(e){
+  $('healthTag').textContent='Unavailable';$('healthTag').className='tag off';
+  if(show)toast(e.message);
+ }
+}
+
+/* PHONE INPUT + PAIRING */
+function initPhone(id){
+ const el=$(id);if(!el||!window.intlTelInput)return;
+ phoneInputs[id]=window.intlTelInput(el,{
+  initialCountry:'zw',separateDialCode:true,
+  utilsScript:'https://cdn.jsdelivr.net/npm/intl-tel-input@23.0.1/build/js/utils.js',
+  dropdownContainer:document.body
+ });
+}
+function validPhone(id){
+ const iti=phoneInputs[id];
+ if(!iti||!iti.isValidNumber())throw Error('Enter a valid phone number with the correct country code.');
+ return iti.getNumber().replace('+','').replace(/\D/g,'');
+}
+function setPairMethod(which,method){
+ if(!pairMethods[which])return;
+ pairMethods[which]=method==='qr'?'qr':'code';
+ const codeButton=$(which==='full'?'pairFullCodeMethod':'pairQuickCodeMethod');
+ const qrButton=$(which==='full'?'pairFullQrMethod':'pairQuickQrMethod');
+ codeButton?.classList.toggle('active',pairMethods[which]==='code');
+ qrButton?.classList.toggle('active',pairMethods[which]==='qr');
+ const pairButton=$(which==='full'?'pairFull':'pairQuick');
+ if(pairButton)pairButton.textContent=pairMethods[which]==='qr'?'Generate QR code →':'Generate pairing code →';
+}
+async function pollPairingQr(sessionId,which){
+ const img=$(which==='full'?'pairQr':'pairQrQuick');
+ const hint=$(which==='full'?'pairQrHintFull':'pairQrHintQuick');
+ try{
+  const d=await api('/api/pair/qr?sessionId='+encodeURIComponent(sessionId));
+  if(d.qr&&img.src!==d.qr)img.src=d.qr;
+  if(d.status==='connected'){
+   if(pairQrPollInterval)clearInterval(pairQrPollInterval);pairQrPollInterval=null;
+   img.hidden=true;
+   hint.textContent='Device linked successfully. SHADOW is starting your session…';
+   feedback(which==='full'?'pairFeedbackFull':'pairFeedback','WhatsApp linked successfully. SHADOW is starting your bot session.','success');
+   activity('Completed WhatsApp QR pairing');
+  }else if(d.status==='failed'){
+   if(pairQrPollInterval)clearInterval(pairQrPollInterval);pairQrPollInterval=null;
+   img.hidden=true;
+   feedback(which==='full'?'pairFeedbackFull':'pairFeedback',d.error||'QR pairing failed. Generate a fresh QR.','error');
+  }
+ }catch(e){
+  if(pairQrPollInterval)clearInterval(pairQrPollInterval);pairQrPollInterval=null;
+  feedback(which==='full'?'pairFeedbackFull':'pairFeedback',e.message,'error');
+ }
+}
+async function pairDevice(which='quick'){
+ const full=which==='full';
+ const id=full?'phoneFull':'phoneQuick';
+ const btn=$(full?'pairFull':'pairQuick');
+ const fb=full?'pairFeedbackFull':'pairFeedback';
+ const box=$(full?'pairCodeFull':'pairCode');
+ const codeDetails=$(full?'pairCodeDetailsFull':'pairCodeDetailsQuick');
+ const qrPanel=$(full?'pairQrPanelFull':'pairQrPanelQuick');
+ const qrImg=$(full?'pairQr':'pairQrQuick');
+ const code=$(full?'codeValueFull':'codeValue');
+ const method=pairMethods[which]||'code';
+ try{
+  const phone=validPhone(id);currentPhone=phone;
+  if(pairQrPollInterval){clearInterval(pairQrPollInterval);pairQrPollInterval=null}
+  if(pairingExpiryInterval){clearInterval(pairingExpiryInterval);pairingExpiryInterval=null}
+  btn.disabled=true;btn.textContent='Connecting…';
+  feedback(fb,'Contacting SHADOW X MD server…');box.style.display='none';
+  qrPanel.hidden=true;qrImg.hidden=true;codeDetails.style.display='';
+  const d=await api('/api/pair',{
+   method:'POST',headers:{'Content-Type':'application/json',...(tokenFor(phone)?{'Authorization':'Bearer '+tokenFor(phone)}:{})},
+   body:JSON.stringify({phoneNumber:phone,method})
+  });
+  if(method==='code'&&!d.code)throw Error('The server did not return a pairing code.');
+  if(method==='qr'&&(!d.qr||!d.sessionId))throw Error('The server did not return a WhatsApp QR session.');
+  if(d.controlToken)localStorage.setItem(tokenKey(phone),d.controlToken);
+  localStorage.setItem('shadow-x-md-last-phone',phone);
+  const savedWelcomeChoice=await syncPulseWelcomeChoice(phone);
+  if(localStorage.getItem('shadow-pulse-welcome-pending')==='1'&&!savedWelcomeChoice)setTimeout(()=>showPulseWelcome(true),500);
+  $(box.id).style.display='block';
+  if(method==='code'){
+   currentCode=d.code;code.textContent=d.code;
+   feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires shortly.','success');
+   let secondsLeft=25;
+   pairingExpiryInterval=setInterval(()=>{
+    secondsLeft--;
+    if(secondsLeft<=0){
+     clearInterval(pairingExpiryInterval);pairingExpiryInterval=null;
+     feedback(fb,'This code may have expired. Generate a fresh one and enter it promptly.','error');
+    }else{
+     feedback(fb,'Code ready. Enter it in WhatsApp → Linked devices → Link with phone number instead. Expires in '+secondsLeft+' seconds.','success');
+    }
+   },1000);
+   activity('Generated a WhatsApp pairing code');
+  }else{
+   codeDetails.style.display='none';qrPanel.hidden=false;
+   qrImg.src=d.qr;qrImg.hidden=false;
+   feedback(fb,'Your SHADOW QR is ready. Scan it in WhatsApp → Linked devices → Link a device. The QR refreshes automatically.','success');
+   const sessionId=d.sessionId;
+   pairQrPollInterval=setInterval(()=>pollPairingQr(sessionId,which),3500);
+   activity('Generated a branded WhatsApp QR code');
+  }
+ }catch(e){feedback(fb,e.message,'error')}
+ finally{btn.disabled=false;btn.textContent=method==='qr'?'Generate QR code →':'Generate pairing code →'}
+}
+async function copyCode(which='quick'){
+ const id=which==='full'?'codeValueFull':'codeValue';const v=$(id).textContent;
+ if(!v||v==='----')return;
+ try{await navigator.clipboard.writeText(v);toast('Pairing code copied')}
+ catch{toast('Select and copy the code manually')}
+}
+async function checkSavedSession(){
+ const p=localStorage.getItem('shadow-x-md-last-phone')||'';
+ $('savedPhone').textContent=p?`+${p}`:'Not linked';
+ if(!p){$('savedStatus').textContent='Unknown';$('savedStatus').className='tag off';return}
+ try{
+  const d=await api('/api/status?phoneNumber='+encodeURIComponent(p));
+  $('savedStatus').textContent=d.connected?'Connected':'Disconnected';
+  $('savedStatus').className='tag'+(d.connected?'':' off');
+ }catch(e){$('savedStatus').textContent='Unavailable';$('savedStatus').className='tag off'}
+}
+async function disconnectDevice(){
+ const p=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!p||!tokenFor(p)){toast('No saved dashboard access token in this browser');return}
+ if(!confirm('Disconnect this WhatsApp device? This removes its saved session.'))return;
+ try{
+  await api('/api/disconnect',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(p)},
+   body:JSON.stringify({phoneNumber:p})
+  });
+  localStorage.removeItem(tokenKey(p));localStorage.removeItem('shadow-x-md-last-phone');
+  currentPhone='';activity('Disconnected the saved WhatsApp device');
+  toast('Device disconnected');checkSavedSession();
+ }catch(e){toast(e.message)}
+}
+
+/* BOT SETTINGS */
+// Only settings the backend actually saves (see the allow-list in /api/settings)
+const settingDefs=[
+ ['autoread','Auto read','Automatically mark incoming messages as read.'],
+ ['autotyping','Auto typing','Show typing status while preparing a response.'],
+ ['autorecording','Auto recording','Show recording status where supported.'],
+ ['autoreact','Auto react','Enable automatic message reactions.'],
+ ['antidelete','Anti-delete','Keep supported deleted-message notifications.'],
+ ['antiedit','Anti-edit','Track supported edited-message changes.'],
+ ['antilink','Anti-link','Enable configured group link protection.']
+];
+let loadedSettings={};
+async function loadSettings(){
+ const p=localStorage.getItem('shadow-x-md-last-phone')||'';
+ const host=$('settingsList');
+ if(!p||!tokenFor(p)){
+  host.innerHTML='<p class="mini">Pair your device in this browser first. The private access token is required to load settings.</p>';
+  $('settingsFor').textContent='No linked account';return;
+ }
+ try{
+  const d=await api('/api/settings?phoneNumber='+encodeURIComponent(p),{
+   headers:{'Authorization':'Bearer '+tokenFor(p)}
+  });
+  loadedSettings=d||{};$('settingsFor').textContent='Account +'+p;
+  host.innerHTML=settingDefs.map(([k,n,desc])=>
+   `<div class="setting"><div><b>${n}</b><small>${desc}</small></div><label class="switch"><input type="checkbox" data-setting="${k}" ${loadedSettings[k]===true?'checked':''}><span class="slider"></span></label></div>`
+  ).join('');
+  $('prefix').value=loadedSettings.prefix||'.';
+ }catch(e){
+  host.innerHTML='<p class="mini">'+escapeHtml(e.message)+'</p>';
+  $('settingsFor').textContent='Could not load';
+ }
+}
+async function saveSettings(){
+ const p=localStorage.getItem('shadow-x-md-last-phone')||'';
+ if(!p||!tokenFor(p)){toast('Pair a device in this browser first');return}
+ const settings={};
+ document.querySelectorAll('[data-setting]').forEach(x=>settings[x.dataset.setting]=x.checked);
+ settings.prefix=$('prefix').value.trim()||'.';
+ try{
+  await api('/api/settings',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+tokenFor(p)},
+   body:JSON.stringify({phoneNumber:p,settings})
+  });
+  activity('Saved bot settings');toast('Bot settings saved');
+ }catch(e){toast(e.message)}
+}
+
+/* PLUGIN MANAGER */
+async function loadPlugins(){
+ const host=$('pluginList');
+ host.innerHTML='<p class="mini">Loading plugins…</p>';
+ try{
+  const d=await api('/api/plugins');
+  pluginsCache=Array.isArray(d)?d:(d.plugins||[]);
+  renderPlugins(pluginsCache);
+ }catch(e){
+  host.innerHTML='<p class="mini">Plugin API is not available yet. Your backend must provide GET /api/plugins.</p>';
+ }
+}
+function renderPlugins(list){
+ $('pluginList').innerHTML=list.length?list.map((p,i)=>{
+  const name=typeof p==='string'?p:(p.name||p.filename||'Unnamed plugin');
+  const enabled=typeof p==='string'?true:p.enabled!==false;
+  return `<div class="plugin-card">
+   <div><b>${escapeHtml(name)}</b><small>${enabled?'Enabled':'Disabled'}</small></div>
+   <label class="switch"><input type="checkbox" ${enabled?'checked':''} onchange="togglePlugin('${escapeHtml(name).replace(/'/g,"\\'")}',this.checked)"><span class="slider"></span></label>
+  </div>`;
+ }).join(''):'<p class="mini">No plugins were returned by the server.</p>';
+}
+function filterPlugins(){
+ const q=$('pluginSearch').value.toLowerCase();
+ renderPlugins(pluginsCache.filter(p=>(typeof p==='string'?p:(p.name||p.filename||'')).toLowerCase().includes(q)));
+}
+async function togglePlugin(name,enabled){
+ try{
+  const p=localStorage.getItem('shadow-x-md-last-phone')||'';
+  await api('/api/plugins/toggle',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',...(tokenFor(p)?{'Authorization':'Bearer '+tokenFor(p)}:{})},
+   body:JSON.stringify({name,enabled})
+  });
+  activity(`${enabled?'Enabled':'Disabled'} plugin: ${name}`);
+  toast('Plugin updated');loadPlugins();
+ }catch(e){
+  toast('Plugin action failed: '+e.message);loadPlugins();
+ }
+}
+
+/* DRAGGABLE WHATSAPP SUPPORT BUTTON */
+function initDraggableWhatsApp(){
+ const el=document.querySelector('.floating-whatsapp');
+ if(!el)return;
+ const key='shadow-x-md-whatsapp-position';
+ let moved=false,dragging=false,startX=0,startY=0,originX=0,originY=0;
+ const clamp=(v,min,max)=>Math.min(Math.max(v,min),max);
+ function restore(){
+  try{
+   const p=JSON.parse(localStorage.getItem(key)||'null');
+   if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+    const x=clamp(p.x,8,Math.max(8,innerWidth-el.offsetWidth-8));
+    const y=clamp(p.y,8,Math.max(8,innerHeight-el.offsetHeight-8));
+    el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';
+   }
+  }catch{}
+ }
+ function onDown(e){
+  if(e.button!==undefined&&e.button!==0)return;
+  const r=el.getBoundingClientRect();
+  dragging=true;moved=false;startX=e.clientX;startY=e.clientY;originX=r.left;originY=r.top;
+  el.classList.add('dragging');
+  try{el.setPointerCapture(e.pointerId)}catch{}
+ }
+ function onMove(e){
+  if(!dragging)return;
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+  if(!moved)return;
+  const x=clamp(originX+dx,8,Math.max(8,innerWidth-el.offsetWidth-8));
+  const y=clamp(originY+dy,8,Math.max(8,innerHeight-el.offsetHeight-8));
+  el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';
+ }
+ function onUp(){
+  if(!dragging)return;
+  dragging=false;el.classList.remove('dragging');
+  if(moved){
+   const r=el.getBoundingClientRect();
+   try{localStorage.setItem(key,JSON.stringify({x:r.left,y:r.top}))}catch{}
+  }
+ }
+ el.addEventListener('pointerdown',onDown);
+ el.addEventListener('pointermove',onMove);
+ el.addEventListener('pointerup',onUp);
+ el.addEventListener('pointercancel',onUp);
+ el.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
+ addEventListener('resize',()=>{
+  if(!el.style.left)return;
+  const r=el.getBoundingClientRect();
+  const x=clamp(r.left,8,Math.max(8,innerWidth-el.offsetWidth-8));
+  const y=clamp(r.top,8,Math.max(8,innerHeight-el.offsetHeight-8));
+  el.style.left=x+'px';el.style.top=y+'px';
+  try{localStorage.setItem(key,JSON.stringify({x,y}))}catch{}
+ });
+ restore();
+}
+
+/* STARTUP */
+document.addEventListener('DOMContentLoaded',()=>{
+ const y=new Date().getFullYear();
+ $('year').textContent=y;$('yearFooter').textContent=y;
+ applyTheme(localStorage.getItem('shadow-x-md-theme')||'dark');
+ initDraggableWhatsApp();
+ initPhone('phoneQuick');initPhone('phoneFull');
+ renderActivity();renderNotifications();refreshAll();checkShadowAiStatus();
+ initShadowPush();startPushPresenceTracking();
+ setTimeout(()=>showPulseWelcome(),1100);
+ setInterval(refreshAll,30000);
+});
+</script>
+</body>
+</html>
