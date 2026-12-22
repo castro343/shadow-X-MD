@@ -1241,7 +1241,10 @@ async function pairDevice(which='quick'){
   qrPanel.hidden=true;qrImg.hidden=true;codeDetails.style.display='';
   const d=await api('/api/pair',{
    method:'POST',headers:{'Content-Type':'application/json',...(tokenFor(phone)?{'Authorization':'Bearer '+tokenFor(phone)}:{})},
-   body:JSON.stringify({phoneNumber:phone,method})
+   body:JSON.stringify({phoneNumber:phone,method}),
+   // WhatsApp may need more than the normal 15s API window to complete
+   // its initial handshake before returning the pairing code.
+   signal:AbortSignal.timeout(90000)
   });
   if(method==='code'&&!d.code)throw Error('The server did not return a pairing code.');
   if(method==='qr'&&(!d.qr||!d.sessionId))throw Error('The server did not return a WhatsApp QR session.');
