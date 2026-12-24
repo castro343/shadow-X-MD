@@ -1934,6 +1934,10 @@ app.get("/api/status", (req, res) => {
 app.post(
   "/api/pair",
   async (req, res) => {
+    const adminControls = app.locals.shadowAdminControls ? app.locals.shadowAdminControls() : { maintenanceMode: false, pairingEnabled: true };
+    if (adminControls.maintenanceMode) return res.status(503).json({ success: false, error: "SHADOW-X-MD is temporarily in maintenance mode. Please try again later." });
+    if (!adminControls.pairingEnabled) return res.status(503).json({ success: false, error: "New pairing requests are temporarily paused. Existing linked sessions are unaffected." });
+    app.locals.shadowAdminActivity?.("Pairing requested", "A new WhatsApp pairing request was received.");
     const { phoneNumber } = req.body || {};
     const method = req.body?.method === "qr" ? "qr" : "code";
     const qrSessionId = method === "qr" ? crypto.randomUUID() : null;
