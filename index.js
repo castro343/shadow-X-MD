@@ -1448,6 +1448,9 @@ async function startBot(phoneNumber) {
       } catch {}
 
       if (code !== 401 && !sock._manualDisconnect) {
+        if (sock._adminRefreshInProgress) {
+          console.log(chalk.blue(`🔄 [${phoneNumber}] Admin requested a safe session refresh; reconnecting with saved credentials.`));
+        }
         console.log(
           chalk.yellow(
             `🔄 [${phoneNumber}] Reconnecting in 5 seconds...`
