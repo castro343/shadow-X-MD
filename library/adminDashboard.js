@@ -7,6 +7,9 @@ module.exports = function registerAdminRoutes(app, deps) {
   const SESSION_TTL = 8 * 60 * 60 * 1000;
   const ATTEMPT_WINDOW = 15 * 60 * 1000;
   const ATTEMPT_LIMIT = 8;
+  const activity = [];
+  const addActivity = (type, detail) => { activity.unshift({ type, detail: String(detail || ""), at: new Date().toISOString() }); if (activity.length > 100) activity.length = 100; };
+  let controls = { maintenanceMode: false, pairingEnabled: true };
 
   const safeEqual = (left, right) => {
     const a = Buffer.from(String(left || ""));
@@ -50,6 +53,7 @@ module.exports = function registerAdminRoutes(app, deps) {
 
     const token = crypto.randomBytes(48).toString("hex");
     sessions.set(token, { expiresAt: now + SESSION_TTL });
+    addActivity("Admin login", "Administrator signed in.");
     res.set("Cache-Control", "no-store");
     return res.json({ success: true, token, expiresIn: SESSION_TTL });
   });
@@ -57,7 +61,27 @@ module.exports = function registerAdminRoutes(app, deps) {
   app.post("/api/admin/logout", adminOnly, (req, res) => {
     const token = String(req.headers.authorization || "").slice(7);
     sessions.delete(token);
+    addActivity("Admin logout", "Administrator signed out.");
     res.json({ success: true });
+  });
+
+  app.get("/api/admin/controls", adminOnly, (req, res) => res.json({ success: true, controls }));
+
+  app.post("/api/admin/controls", adminOnly, (req, res) => {
+    const body = req.body || {};
+    if (typeof body.maintenanceMode !== "boolean" || typeof body.pairingEnabled !== "boolean") return res.status(400).json({ success: false, error: "Both control values must be boolean." });
+    controls = { maintenanceMode: body.maintenanceMode, pairingEnabled: body.pairingEnabled };
+    addActivity("System controls updated", `Maintenance ${controls.maintenanceMode ? "enabled" : "disabled"}; new pairing ${controls.pairingEnabled ? "enabled" : "paused"}.`);
+    res.json({ success: true, controls });
+  });
+
+  app.get("/api/admin/activity", adminOnly, (req, res) => res.json({ success: true, activity }));
+  app.post("/api/admin/security/revoke-all", adminOnly, (req, res) => {
+    const current = String(req.headers.authorization || "").slice(7);
+    let revoked = 0;
+    for (const key of sessions.keys()) if (key !== current) { sessions.delete(key); revoked++; }
+    addActivity("Admin sessions revoked", `${revoked} other admin session(s) revoked.`);
+    res.json({ success: true, revoked });
   });
 
   app.get("/api/admin/overview", adminOnly, async (req, res) => {
@@ -128,6 +152,7 @@ module.exports = function registerAdminRoutes(app, deps) {
       const sessionPath = deps.path.join(deps.sessionsDir, phone);
       if (deps.fs.existsSync(sessionPath)) deps.fs.rmSync(sessionPath, { recursive: true, force: true });
       await deps.deleteSession(phone);
+      addActivity("WhatsApp session removed", `Session +${phone} disconnected and deleted.`);
       deps.settingsCache.delete(phone);
       deps.tenant.forget(phone);
       res.json({ success: true, message: "Session disconnected and removed." });
