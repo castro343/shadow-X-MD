@@ -1519,7 +1519,14 @@ async function refreshBotSession(phoneNumber) {
   try { sock.ev.removeAllListeners(); } catch {}
   try { sock.end(undefined); } catch {}
 
-  // Start with a new socket and freshly attached handlers using the saved auth.
+  // Invalidate per-account runtime caches so the new socket hydrates the latest
+  // persisted settings and tenant data instead of inheriting stale in-memory state.
+  settingsCache.delete(phoneNumber);
+  try { tenant.forget(phoneNumber); } catch (error) {
+    console.error(`[ADMIN REFRESH] Tenant cache reset failed for ${phoneNumber}:`, error?.message || error);
+  }
+
+  // Start with a new socket, rehydrated account data and freshly attached handlers.
   reconnectAttempts.delete(phoneNumber);
   const timer = setTimeout(async () => {
     reconnectTimers.delete(phoneNumber);
