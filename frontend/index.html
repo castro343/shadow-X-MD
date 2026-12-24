@@ -137,8 +137,7 @@ body.light .pair-method.active{background:#111;color:#fff;border-color:#111}
 .social-link span{overflow-wrap:anywhere}
 .social-note{font-size:11px;color:var(--muted);margin:14px 0 0;line-height:1.6}
 .copyright-footer{border-top:1px solid var(--line);padding-top:17px;margin-top:18px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.toast{position:fixed;right:20px;bottom:20px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 16px;box-shadow:var(--shadow);z-index:20;display:none;max-width:90vw}
-.toast.show{display:block}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;padding:13px 16px;box-shadow:var(--shadow);z-index:30;display:none;max-width:min(420px,calc(100vw - 28px));font-size:13px;backdrop-filter:blur(18px)}.toast.show{display:block;animation:shadowToastIn .2s ease-out}@keyframes shadowToastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.shadow-dialog-backdrop{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:18px;background:rgba(2,4,10,.78);backdrop-filter:blur(8px)}.shadow-dialog-backdrop.show{display:grid}.shadow-dialog{width:min(100%,420px);padding:22px;background:var(--panel2);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px #0009;animation:shadowDialogIn .18s ease-out}.shadow-dialog-kicker{font-size:10px;letter-spacing:1.5px;color:var(--muted);font-weight:700}.shadow-dialog h2{font:600 19px 'Space Grotesk';margin:9px 0}.shadow-dialog p{color:var(--muted);font-size:13px;line-height:1.65;margin:0}.shadow-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}.shadow-dialog-actions button{min-width:96px}.shadow-dialog-cancel{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 14px;font-weight:600}.shadow-dialog-confirm{background:var(--accent);border:1px solid var(--accent);color:#fff;border-radius:12px;padding:11px 14px;font-weight:700}.shadow-dialog-confirm.danger{background:#24202a;border-color:#78505a;color:#ffb8c2}@keyframes shadowDialogIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}@media(max-width:480px){.shadow-dialog{padding:19px}.shadow-dialog-actions button{flex:1}}
 .mobile-menu{display:none}
 .plugin-card{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .plugin-card small{display:block;color:var(--muted);margin-top:5px}
@@ -746,7 +745,7 @@ body.light .shadow-ai-launch-btn{
  <span>Contact Support</span>
 </a>
 
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div><div class="shadow-dialog-backdrop" id="shadowDialogBackdrop" aria-hidden="true"><section class="shadow-dialog" role="dialog" aria-modal="true" aria-labelledby="shadowDialogTitle" aria-describedby="shadowDialogMessage"><div class="shadow-dialog-kicker">SHADOW × MD · CONFIRMATION</div><h2 id="shadowDialogTitle">Confirm action</h2><p id="shadowDialogMessage"></p><div class="shadow-dialog-actions"><button type="button" class="shadow-dialog-cancel" id="shadowDialogCancel">Cancel</button><button type="button" class="shadow-dialog-confirm" id="shadowDialogConfirm">Continue</button></div></section></div>
 
 <!-- SHADOW PULSE first-visit notification invitation -->
 <div class="pulse-welcome-backdrop" id="pulseWelcome" aria-hidden="true">
@@ -826,7 +825,18 @@ function toggleTheme(){
 /* TOASTS + NOTIFICATIONS */
 function toast(msg){
  const t=$('toast');t.textContent=msg;t.classList.add('show');
- clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2800);
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+function confirmAction(message,{title='Confirm action',confirmText='Continue',danger=false}={}){
+ return new Promise(resolve=>{
+  const back=$('shadowDialogBackdrop'),yes=$('shadowDialogConfirm'),no=$('shadowDialogCancel');
+  $('shadowDialogTitle').textContent=title;$('shadowDialogMessage').textContent=message;
+  yes.textContent=confirmText;yes.classList.toggle('danger',danger);
+  back.classList.add('show');back.setAttribute('aria-hidden','false');
+  const finish=value=>{back.classList.remove('show');back.setAttribute('aria-hidden','true');yes.removeEventListener('click',accept);no.removeEventListener('click',cancel);back.removeEventListener('click',outside);document.removeEventListener('keydown',key);resolve(value)};
+  const accept=()=>finish(true),cancel=()=>finish(false),outside=e=>{if(e.target===back)cancel()},key=e=>{if(e.key==='Escape')cancel()};
+  yes.addEventListener('click',accept);no.addEventListener('click',cancel);back.addEventListener('click',outside);document.addEventListener('keydown',key);no.focus();
+ });
 }
 function notify(msg){
  let a=[];
@@ -1297,7 +1307,7 @@ async function checkSavedSession(){
 async function disconnectDevice(){
  const p=localStorage.getItem('shadow-x-md-last-phone')||'';
  if(!p||!tokenFor(p)){toast('No saved dashboard access token in this browser');return}
- if(!confirm('Disconnect this WhatsApp device? This removes its saved session.'))return;
+ if(!await confirmAction('Disconnect this WhatsApp device? This removes its saved session and cannot be undone.',{title:'Disconnect WhatsApp device',confirmText:'Disconnect',danger:true}))return;
  try{
   await api('/api/disconnect',{
    method:'POST',
