@@ -255,6 +255,7 @@ let dashboardLastCommandAt = null;
 
 const activeSockets = new Map();
 const startingSockets = new Set();
+const adminRefreshes = new Set();
 const reconnectTimers = new Map();
 const reconnectAttempts = new Map();
 const pairingSockets = new Map();
@@ -1482,6 +1483,61 @@ async function startBot(phoneNumber) {
 
 global.startBot = startBot;
 
+// Fully reboot one account's bot runtime while preserving its PostgreSQL auth state.
+async function refreshBotSession(phoneNumber) {
+  if (!validPhone(phoneNumber)) return { success: false, error: "Invalid phone number." };
+  if (shutdownStarted) return { success: false, error: "The server is shutting down." };
+  if (adminRefreshes.has(phoneNumber)) return { success: false, error: "A refresh is already in progress." };
+
+  const sock = activeSockets.get(phoneNumber);
+  if (!sock) return { success: false, error: "This bot is not currently connected." };
+
+  adminRefreshes.add(phoneNumber);
+  clearReconnectTimer(phoneNumber);
+  sock._manualDisconnect = true;
+
+  // Stop every account-owned timer before discarding the old runtime.
+  if (sock._autobioInterval) clearInterval(sock._autobioInterval);
+  if (sock._presenceInterval) clearInterval(sock._presenceInterval);
+  if (sock._autobioTimeout) clearTimeout(sock._autobioTimeout);
+  if (sock._newsletterFollowTimeout) clearTimeout(sock._newsletterFollowTimeout);
+  if (sock._onlineNoticeTimeout) clearTimeout(sock._onlineNoticeTimeout);
+  if (sock._pairCleanup) clearTimeout(sock._pairCleanup);
+
+  activeSockets.delete(phoneNumber);
+  if (global.currentSock === sock) {
+    global.currentSock = activeSockets.values().next().value || null;
+  }
+
+  try {
+    if (typeof sock._flushAuth === "function") await sock._flushAuth();
+  } catch (error) {
+    console.error(`[ADMIN REFRESH] Could not flush auth for ${phoneNumber}:`, error?.message || error);
+  }
+
+  // Remove old handlers so the old socket cannot launch a competing reconnect.
+  try { sock.ev.removeAllListeners(); } catch {}
+  try { sock.end(undefined); } catch {}
+
+  // Start with a new socket and freshly attached handlers using the saved auth.
+  reconnectAttempts.delete(phoneNumber);
+  const timer = setTimeout(async () => {
+    reconnectTimers.delete(phoneNumber);
+    try {
+      await startBot(phoneNumber);
+    } catch (error) {
+      console.error(`[ADMIN REFRESH] Restart failed for ${phoneNumber}:`, error?.stack || error);
+      scheduleReconnect(phoneNumber);
+    } finally {
+      adminRefreshes.delete(phoneNumber);
+    }
+  }, 1800);
+  reconnectTimers.set(phoneNumber, timer);
+
+  console.log(chalk.blue(`♻️ [${phoneNumber}] Full account bot reboot requested by admin; saved auth preserved.`));
+  return { success: true };
+}
+
 // ======================================================
 // SHARED SQLITE PAIRING IMPLEMENTATION
 // ======================================================
@@ -1907,6 +1963,7 @@ app.get("/api/health", (req, res) => {
 // Protected SHADOW-X-MD administrator API.
 require("./library/adminDashboard")(app, {
   getAllSavedSessions, deleteSession, activeSockets, pairingSockets, startingSockets, reconnectTimers,
+  refreshBot: refreshBotSession,
   processStartedAt, maxSessions: MAX_SESSIONS,
   getCommandCount: () => dashboardCommandCount,
   getLastCommandAt: () => dashboardLastCommandAt,
