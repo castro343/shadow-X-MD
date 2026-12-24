@@ -1383,6 +1383,7 @@ async function startBot(phoneNumber) {
 
     sock.ev.on("connection.update", update => {
       const { connection, lastDisconnect } = update;
+      if (connection) sock._connectionState = connection;
 
       if (connection === "open") {
         reconnectAttempts.delete(phoneNumber);
@@ -1469,6 +1470,7 @@ async function startBot(phoneNumber) {
     });
 
     attachHandlers(sock, phoneNumber);
+    return sock;
 
   } catch (error) {
     console.error(chalk.red(`❌ Failed to start ${phoneNumber}:`), error?.stack || error);
@@ -1488,61 +1490,69 @@ async function refreshBotSession(phoneNumber) {
   if (!validPhone(phoneNumber)) return { success: false, error: "Invalid phone number." };
   if (shutdownStarted) return { success: false, error: "The server is shutting down." };
   if (adminRefreshes.has(phoneNumber)) return { success: false, error: "A refresh is already in progress." };
+  if (startingSockets.has(phoneNumber)) return { success: false, error: "This bot is already starting. Wait for that attempt to finish, then refresh again." };
+  if (pairingSockets.has(phoneNumber)) return { success: false, error: "A pairing operation is in progress for this number. Finish it before refreshing." };
 
-  const sock = activeSockets.get(phoneNumber);
-  if (!sock) return { success: false, error: "This bot is not currently connected." };
-
+  const sock = activeSockets.get(phoneNumber) || null;
   adminRefreshes.add(phoneNumber);
   clearReconnectTimer(phoneNumber);
-  sock._manualDisconnect = true;
 
-  // Stop every account-owned timer before discarding the old runtime.
-  if (sock._autobioInterval) clearInterval(sock._autobioInterval);
-  if (sock._presenceInterval) clearInterval(sock._presenceInterval);
-  if (sock._autobioTimeout) clearTimeout(sock._autobioTimeout);
-  if (sock._newsletterFollowTimeout) clearTimeout(sock._newsletterFollowTimeout);
-  if (sock._onlineNoticeTimeout) clearTimeout(sock._onlineNoticeTimeout);
-  if (sock._pairCleanup) clearTimeout(sock._pairCleanup);
+  if (sock) {
+    sock._manualDisconnect = true;
+    if (sock._autobioInterval) clearInterval(sock._autobioInterval);
+    if (sock._presenceInterval) clearInterval(sock._presenceInterval);
+    if (sock._autobioTimeout) clearTimeout(sock._autobioTimeout);
+    if (sock._newsletterFollowTimeout) clearTimeout(sock._newsletterFollowTimeout);
+    if (sock._onlineNoticeTimeout) clearTimeout(sock._onlineNoticeTimeout);
+    if (sock._pairCleanup) clearTimeout(sock._pairCleanup);
 
-  activeSockets.delete(phoneNumber);
-  if (global.currentSock === sock) {
-    global.currentSock = activeSockets.values().next().value || null;
+    if (activeSockets.get(phoneNumber) === sock) activeSockets.delete(phoneNumber);
+    if (global.currentSock === sock) {
+      global.currentSock = activeSockets.values().next().value || null;
+    }
+
+    try {
+      if (typeof sock._flushAuth === "function") await sock._flushAuth();
+    } catch (error) {
+      console.error(`[ADMIN REFRESH] Could not flush auth for ${phoneNumber}:`, error?.message || error);
+    }
+
+    // Stop the old runtime without logging out or deleting the linked-device credentials.
+    try { sock.ev.removeAllListeners(); } catch {}
+    try { sock.end(undefined); } catch {}
   }
 
-  try {
-    if (typeof sock._flushAuth === "function") await sock._flushAuth();
-  } catch (error) {
-    console.error(`[ADMIN REFRESH] Could not flush auth for ${phoneNumber}:`, error?.message || error);
-  }
-
-  // Remove old handlers so the old socket cannot launch a competing reconnect.
-  try { sock.ev.removeAllListeners(); } catch {}
-  try { sock.end(undefined); } catch {}
-
-  // Invalidate per-account runtime caches so the new socket hydrates the latest
-  // persisted settings and tenant data instead of inheriting stale in-memory state.
+  // Reset account-scoped caches for both connected and offline saved sessions.
   settingsCache.delete(phoneNumber);
   try { tenant.forget(phoneNumber); } catch (error) {
     console.error(`[ADMIN REFRESH] Tenant cache reset failed for ${phoneNumber}:`, error?.message || error);
   }
-
-  // Start with a new socket, rehydrated account data and freshly attached handlers.
   reconnectAttempts.delete(phoneNumber);
+
+  if (activeSockets.size + startingSockets.size >= MAX_SESSIONS) {
+    adminRefreshes.delete(phoneNumber);
+    return { success: false, error: "The bot session limit is currently full. Free a slot before restarting this account." };
+  }
+
+  console.log(chalk.blue(`♻️ [${phoneNumber}] Full account reboot requested; starting a fresh WhatsApp socket with saved credentials.`));
+
   const timer = setTimeout(async () => {
     reconnectTimers.delete(phoneNumber);
     try {
-      await startBot(phoneNumber);
+      const freshSock = await startBot(phoneNumber);
+      if (!freshSock) {
+        console.error(`[ADMIN REFRESH] Fresh socket could not be created for ${phoneNumber}; recovery will retry.`);
+      }
     } catch (error) {
       console.error(`[ADMIN REFRESH] Restart failed for ${phoneNumber}:`, error?.stack || error);
       scheduleReconnect(phoneNumber);
     } finally {
       adminRefreshes.delete(phoneNumber);
     }
-  }, 1800);
+  }, sock ? 1200 : 250);
   reconnectTimers.set(phoneNumber, timer);
 
-  console.log(chalk.blue(`♻️ [${phoneNumber}] Full account bot reboot requested by admin; saved auth preserved.`));
-  return { success: true };
+  return { success: true, wasConnected: !!sock };
 }
 
 // ======================================================
