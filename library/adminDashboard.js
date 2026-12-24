@@ -133,6 +133,32 @@ module.exports = function registerAdminRoutes(app, deps) {
     }
   });
 
+  app.post("/api/admin/sessions/refresh", adminOnly, async (req, res) => {
+    const phone = String(req.body?.phoneNumber || "");
+    if (!/^\d{10,15}$/.test(phone)) return res.status(400).json({ success: false, error: "Invalid phone number." });
+    try {
+      const saved = await deps.getAllSavedSessions();
+      if (!saved.includes(phone)) return res.status(409).json({ success: false, error: "This bot has no saved WhatsApp session to refresh." });
+      const sock = deps.activeSockets.get(phone);
+      if (!sock) return res.status(409).json({ success: false, error: "This bot is no longer connected. Refresh is available for connected sessions only." });
+      if (sock._adminRefreshInProgress) return res.status(409).json({ success: false, error: "A refresh is already in progress for this bot." });
+
+      const timer = deps.reconnectTimers.get(phone);
+      if (timer) { clearTimeout(timer); deps.reconnectTimers.delete(phone); }
+      sock._adminRefreshInProgress = true;
+      addActivity("Bot refresh requested", `Admin initiated a safe reconnect for +${phone}; saved session preserved.`);
+      try {
+        sock.end(new Error("Administrator requested a bot refresh."));
+      } catch (error) {
+        sock._adminRefreshInProgress = false;
+        return res.status(500).json({ success: false, error: "Could not restart this bot connection." });
+      }
+      return res.status(202).json({ success: true, message: "Refresh started. The saved WhatsApp session has been preserved and the bot is reconnecting." });
+    } catch (error) {
+      return res.status(500).json({ success: false, error: "Could not refresh this bot session." });
+    }
+  });
+
   app.post("/api/admin/sessions/disconnect", adminOnly, async (req, res) => {
     const phone = String(req.body?.phoneNumber || "");
     if (!/^\d{10,15}$/.test(phone)) return res.status(400).json({ success: false, error: "Invalid phone number." });
