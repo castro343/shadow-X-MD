@@ -1901,6 +1901,15 @@ app.get("/api/health", (req, res) => {
 });
 
 // ======================================================
+// Protected SHADOW-X-MD administrator API.
+require("./library/adminDashboard")(app, {
+  getAllSavedSessions, deleteSession, activeSockets, pairingSockets, startingSockets, reconnectTimers,
+  processStartedAt, maxSessions: MAX_SESSIONS,
+  getCommandCount: () => dashboardCommandCount,
+  getLastCommandAt: () => dashboardLastCommandAt,
+  sessionsDir, path, fs, settingsCache, tenant
+});
+
 // DASHBOARD STATUS
 // ======================================================
 
