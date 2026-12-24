@@ -135,7 +135,7 @@ module.exports = function registerAdminRoutes(app, deps) {
 
   app.post("/api/admin/sessions/refresh", adminOnly, async (req, res) => {
     const phone = String(req.body?.phoneNumber || "");
-    if (!/^\\d{10,15}$/.test(phone)) return res.status(400).json({ success: false, error: "Invalid phone number." });
+    if (!/^\d{10,15}$/.test(phone)) return res.status(400).json({ success: false, error: "Invalid phone number." });
     try {
       const saved = await deps.getAllSavedSessions();
       if (!saved.includes(phone)) return res.status(409).json({ success: false, error: "This bot has no saved WhatsApp session to refresh." });
