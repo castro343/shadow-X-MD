@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18"><title>SHADOW-X-MD | Admin Console</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#22334b;--text:#edf4ff;--muted:#91a2ba;--cyan:#39c6e8;--green:#32d49a;--red:#f16b78}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#12304a 0,transparent 36%),var(--bg);color:var(--text);font:15px Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(1120px,100% - 32px);margin:38px auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:26px}.brand{font-weight:850;letter-spacing:1.6px}.brand span{color:var(--cyan)}.sub{color:var(--muted);font-size:12px;margin-top:5px;letter-spacing:1px}
+.panel{background:linear-gradient(145deg,#132035,#0d1727);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 24px 70px #0005}.login{max-width:430px;margin:9vh auto}.login h1{font-size:23px;margin:0 0 8px}.muted{color:var(--muted)}label{display:block;color:#b9c8dc;font-size:12px;margin:18px 0 7px}input{width:100%;padding:13px 14px;background:#080f1c;border:1px solid #2a3c55;border-radius:9px;color:var(--text);font:inherit;outline:none}input:focus{border-color:var(--cyan)}button{border:0;border-radius:9px;padding:12px 16px;background:var(--cyan);color:#06121b;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.wide{width:100%;margin-top:22px}.ghost{background:#1b2b40;color:var(--text);border:1px solid #30445e}.danger{background:#3a1c29;color:#ff9da7;border:1px solid #69303d;padding:8px 11px}.error{color:#ff9da7;font-size:13px;margin-top:13px;min-height:18px}.hidden{display:none!important}.heading{font-size:26px;margin:0}.toolbar{display:flex;gap:10px;align-items:center}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:20px 0}.stat{background:#0b1422;border:1px solid var(--line);padding:17px;border-radius:12px}.stat small{color:var(--muted);display:block;font-size:11px;letter-spacing:.7px;text-transform:uppercase}.stat strong{display:block;font-size:25px;margin-top:8px}.section-title{font-size:16px;margin:28px 0 12px}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:13px 10px;border-bottom:1px solid #203047;font-size:13px}.table th{color:var(--muted);font-weight:600}.status{display:inline-block;padding:5px 8px;border-radius:6px;font-size:11px;background:#17283a;color:#a8bdd2}.status.on{background:#103329;color:#64e5b3}.status.wait{background:#342c19;color:#f0d48a}.empty{color:var(--muted);padding:20px 4px}.meta{color:var(--muted);font-size:12px;margin-top:14px}.notice{border:1px solid #23445a;background:#102334;color:#b9ddec;padding:12px;border-radius:9px;font-size:12px;margin-top:16px}
+@media(max-width:720px){.wrap{margin:22px auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:18px}.table th,.table td{padding:10px 6px;font-size:12px}.toolbar{flex-wrap:wrap}.heading{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><div><div class="brand">SHADOW<span>×</span>MD</div><div class="sub">SECURE ADMINISTRATION CONSOLE</div></div><div class="toolbar"><button class="ghost hidden" id="refreshBtn" type="button">Refresh</button><button class="ghost hidden" id="logoutBtn" type="button">Sign out</button></div></header>
+ <section class="panel login" id="loginPanel"><h1>Administrator sign in</h1><p class="muted">Restricted access. Sign in with your administrator credentials.</p>
+  <form id="loginForm"><label for="username">Username</label><input id="username" autocomplete="username" value="shadowadmin" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button class="wide" id="loginBtn" type="submit">Sign in securely</button><div class="error" id="loginError" role="alert"></div></form>
+  <div class="meta">Admin access is verified by the SHADOW-X-MD backend.</div>
+ </section>
+ <main id="dashboard" class="hidden"><div class="top"><div><h1 class="heading">System overview</h1><div class="sub">LIVE BACKEND STATUS · ADMIN ONLY</div></div></div>
+  <div class="grid" id="stats"></div>
+  <section class="panel"><div class="top" style="margin:0"><div><h2 class="section-title" style="margin:0">Linked WhatsApp sessions</h2><div class="meta">View saved devices and disconnect a session when necessary.</div></div></div>
+   <div style="overflow-x:auto"><table class="table"><thead><tr><th>PHONE NUMBER</th><th>CONNECTION</th><th>SESSION</th><th>ACTION</th></tr></thead><tbody id="sessions"><tr><td colspan="4" class="empty">Loading sessions…</td></tr></tbody></table></div>
+  </section>
+  <div class="notice">Security note: never share this administrator login. Session removal disconnects the WhatsApp device and deletes its saved bot session.</div>
+  <div class="meta" id="updatedAt"></div>
+ </main>
+</div>
+<script>
+(()=> {
+ const API=(window.SHADOW_XMD_API_URL||'https://shadow-x-md-b6ya.onrender.com').replace(/\/+$/,'');
+ let token=sessionStorage.getItem('shadow_admin_token')||'';
+ const $=id=>document.getElementById(id);
+ async function request(path,options={}){
+  const headers={'Content-Type':'application/json',...(options.headers||{})};
+  if(token)headers.Authorization='Bearer '+token;
+  const response=await fetch(API+path,{...options,headers,cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){if(response.status===401&&token){token='';sessionStorage.removeItem('shadow_admin_token');showLogin()}throw new Error(data.error||'Request failed.')}
+  return data;
+ }
+ function showLogin(){ $('loginPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');$('refreshBtn').classList.add('hidden');$('logoutBtn').classList.add('hidden'); }
+ function showDashboard(){ $('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');$('refreshBtn').classList.remove('hidden');$('logoutBtn').classList.remove('hidden'); }
+ $('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();const btn=$('loginBtn');btn.disabled=true;btn.textContent='Verifying…';$('loginError').textContent='';
+  try{const data=await request('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value.trim(),password:$('password').value})});token=data.token;sessionStorage.setItem('shadow_admin_token',token);$('password').value='';showDashboard();await loadDashboard()}
+  catch(error){$('loginError').textContent=error.message}
+  finally{btn.disabled=false;btn.textContent='Sign in securely'}
+ });
+ function stat(label,value){return '<div class="stat"><small>'+label+'</small><strong>'+value+'</strong></div>'}
+ async function loadDashboard(){
+  showDashboard();
+  const [overview,list]=await Promise.all([request('/api/admin/overview'),request('/api/admin/sessions')]);
+  const d=overview;
+  $('stats').innerHTML=[
+   stat('Connected devices',d.connectedSessions),stat('Saved sessions',d.savedSessions),
+   stat('Pairing in progress',d.pairingSessions),stat('Session capacity',d.connectedSessions+' / '+d.maxSessions),
+   stat('Server uptime',d.uptimeSeconds+'s'),stat('Memory usage',d.memoryMb+' MB'),
+   stat('Node runtime',d.node),stat('Commands processed',d.commandCount)
+  ].join('');
+  const rows=list.sessions||[];
+  $('sessions').innerHTML=rows.length?rows.map(s=>{
+   const state=s.connected?'<span class="status on">CONNECTED</span>':s.pairing?'<span class="status wait">PAIRING</span>':s.reconnecting?'<span class="status wait">RECONNECTING</span>':'<span class="status">OFFLINE</span>';
+   return '<tr><td>+'+s.phoneNumber+'</td><td>'+state+'</td><td>'+(s.saved?'Saved':'Not saved')+'</td><td><button class="danger" data-disconnect="'+s.phoneNumber+'">Disconnect</button></td></tr>';
+  }).join(''):'<tr><td colspan="4" class="empty">No saved sessions found.</td></tr>';
+  $('updatedAt').textContent='Last refreshed: '+new Date().toLocaleString();
+ }
+ $('sessions').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-disconnect]');if(!btn)return;
+  const phone=btn.dataset.disconnect;
+  if(!confirm('Disconnect +'+phone+' and permanently remove its saved session?'))return;
+  btn.disabled=true;
+  try{await request('/api/admin/sessions/disconnect',{method:'POST',body:JSON.stringify({phoneNumber:phone})});await loadDashboard()}
+  catch(error){alert(error.message);btn.disabled=false}
+ });
+ $('refreshBtn').addEventListener('click',()=>loadDashboard().catch(e=>alert(e.message)));
+ $('logoutBtn').addEventListener('click',async()=>{
+  try{await request('/api/admin/logout',{method:'POST'})}catch{}
+  token='';sessionStorage.removeItem('shadow_admin_token');showLogin();
+ });
+ if(token)loadDashboard().catch(()=>showLogin());else showLogin();
+})();
+</script>
+</body></html>
