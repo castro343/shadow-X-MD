@@ -143,7 +143,7 @@ module.exports = function registerAdminRoutes(app, deps) {
       const result = await deps.refreshBot(phone);
       if (!result.success) return res.status(409).json({ success: false, error: result.error || "Could not refresh this bot." });
       addActivity("Full bot reboot requested", `Admin initiated a full account-level bot reboot for +${phone}; saved WhatsApp credentials preserved.`);
-      return res.status(202).json({ success: true, message: "Full bot reboot started. The old runtime is being replaced and the saved WhatsApp session is being reused." });
+      return res.status(202).json({ success: true, message: result.wasConnected ? "Full bot reboot started. The old runtime is being replaced and the saved WhatsApp session is being reused." : "Recovery started for this offline saved session. SHADOW is creating a fresh WhatsApp connection using its saved credentials." });
     } catch (error) {
       return res.status(500).json({ success: false, error: "Could not refresh this bot session." });
     }
