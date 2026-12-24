@@ -10,6 +10,8 @@ module.exports = function registerAdminRoutes(app, deps) {
   const activity = [];
   const addActivity = (type, detail) => { activity.unshift({ type, detail: String(detail || ""), at: new Date().toISOString() }); if (activity.length > 100) activity.length = 100; };
   let controls = { maintenanceMode: false, pairingEnabled: true };
+  app.locals.shadowAdminControls = () => ({ ...controls });
+  app.locals.shadowAdminActivity = addActivity;
 
   const safeEqual = (left, right) => {
     const a = Buffer.from(String(left || ""));
